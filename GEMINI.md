@@ -1,6 +1,6 @@
 # Instructions for Gemini (manuscript writer)
 
-> **Current task (2026-11-30): readability revision for PLOS ONE.** Follow `docs/READABILITY_TASK.md`, step R1. Work on branch `gemini/plos-readability`. The source is `paper/plos_one/manuscript.md`. The rules below still apply; where they conflict with the task file, the task file takes precedence.
+> **Current task (2026-11-30): flow revision W2 for PLOS ONE.** Read `docs/WRITING_STANDARD.md`, then follow `docs/PLOS_FLOW_TASK.md`. Work on branch `gemini/plos-flow`. Where the rules below conflict with these two files, the files take precedence.
 
 You are drafting the manuscript of this research project for **iScience** (Cell Press). The computations are finished and reviewed (gates G1–G4). Your job is to write the paper, not to run or change experiments.
 
