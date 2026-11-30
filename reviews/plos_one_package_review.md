@@ -42,3 +42,10 @@ PR #24 (Buildings Stage 2c) is approved and merged as the record of the Building
 4. **Funding.** Give the grant recipient's initials and the funder's role. If the funder had no role, use the standard PLOS sentence.
 5. **Status of the *Buildings* submission.** Submit to PLOS ONE only if *Buildings* is not considering the manuscript: never submitted, withdrawn, or rejected. A parallel submission would be duplicate submission.
 6. **Suggested academic editor.** The form proposes a named PLOS ONE editor. This is optional; check it, or leave the field empty.
+
+## Author answers (2026-11-30)
+
+- **Item 3, AI-use disclosure:** the authors will instruct Codex directly. Claude takes no position.
+- **Item 4, funding:** the statement is correct and the grant recipient is Zhantu Liang (ZL). Write in `SUBMISSION_FORM.md`: "This research was funded by the Shenzhen Polytechnic University Postdoctoral Fund (grant number 6026331014K) to ZL." The funder-role sentence ("The funders had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.") stays marked for the author to confirm.
+- **Item 5:** *Buildings* rejected the manuscript, so the PLOS ONE submission is not a parallel submission. Remove the "确认 Buildings 审稿已结束" check from the form, or mark it done.
+- **Item 6:** leave the suggested academic editor field empty. Remove the named editor from `SUBMISSION_FORM.md` and from the cover letter, if it appears there.
