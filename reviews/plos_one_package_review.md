@@ -72,3 +72,25 @@ The author asked whether the table numbers should be bold. Bolding every number 
     - Explain it in the notes: "Bold values are discussed in the text."
     - Light row separators between household blocks are fine. No colour or shading (PLOS).
 11. Apply 7–10 to the Word manuscript as well: native Word tables, landscape section for Table 3, and the same bold values.
+
+## Round 2 (b6fc026): APPROVED, merged
+
+- **[must] 1, fixed.** Headings appear once ("1. Introduction", "2.7. Functional Capacity Index …"). Abstract is unnumbered.
+- **[should] 2, fixed.** Keywords are removed from the PDF, the DOCX and the form.
+- **Author answers, applied.**
+  - The form gives the funding "to ZL". The funder-role sentence is still for the author to confirm.
+  - The academic editor is removed from the form and the cover letter.
+  - The *Buildings* rejection is noted.
+- **Tables 7–11, done.**
+  - Table titles sit above the tables.
+  - Table 3 is on landscape pages: each value and its CI fit on two lines, headers are short and defined in the notes, and there are no mid-word breaks.
+  - Bold appears only on the block headings and the headline values: 6.21 [4.20, 10.00], 5.00 [4.20, 8.00], 10.78 [9.15, 12.70], 55.7% and 52.7%.
+  - The DOCX matches: landscape section, the same bold cells.
+- **Values unchanged.** The only new numerals in the text are line numbers.
+- **Optional nits, not required:**
+  - continuation pages of Tables 3 and 4 could carry "(continued)";
+  - the Table 4 comparator labels could be shortened to stop them wrapping.
+- **Still open for the authors:**
+  - the AI-use disclosure (the authors will instruct Codex);
+  - the funder-role sentence;
+  - the co-authors' emails and ORCIDs in Editorial Manager.
