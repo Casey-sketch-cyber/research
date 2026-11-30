@@ -11,7 +11,7 @@ import re, sys, statistics
 
 LABELS = [r"\bS0\b", r"\bS1\b", r"\bS2\b", r"\\Delta\\text\{EA\}|ΔEA", r"A_\{\\min\}|A_min",
           r"\bFCI\b", r"FCI\}_q|FCI_q", r"\bTB\b", r"\bD[1-6]\b", r"\bidentified\b",
-          r"\bbound-only\b", r"\bsupport\b", r"\bshells?\b"]
+          r"\bbound-only\b", r"\bsupport\b"]
 
 def prose_blocks(text):
     body = text.split("## 1. Introduction", 1)[-1]
