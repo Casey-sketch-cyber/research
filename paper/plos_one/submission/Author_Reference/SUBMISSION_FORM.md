@@ -14,12 +14,6 @@ Transformable furniture in compact housing
 
 Compact urban dwellings are regulated primarily by floor area, while transformable furniture is widely promoted to expand livable space. Yet area-only rules, single-room prototypes, and layout generators cannot establish how much usable floor area transformable furniture saves across diverse homes and daily routines. Here, we compare each dwelling against itself under static (S0), form-only (S1), and form + time (S2) furniture strategies—arranged by constraint optimization and independently verified—and translate capacity differences into equivalent floor area (m²). Across 2619 compact plans and four household schedules (31,428 verified layouts), most observed plans (61.0%–90.8%) already function with static furniture. Gains concentrate in two-person households at intermediate compact sizes, with median identified positive equivalent-area gains of 6.21 m² for couples and 5.00 m² for parent-and-child households, driven by compact form and daily switching for couples but mainly by form for parent and child. Fixed 45 m² cutoffs disagree with modeled S2 adequacy on 55.7% of couple and 52.7% of parent-and-child observed cases, while daily switching saves 2.24 m² for couples in Hong Kong model shells. Transformable furniture's value is therefore conditional, supporting performance-based supplements to area rules and size-band furniture design.
 
-**Keywords:** compact housing; minimum space standards; transformable furniture; functional capacity; layout optimization; equivalent area; housing regulation
-
-## Keywords
-
-compact housing; minimum space standards; transformable furniture; functional capacity; layout optimization; equivalent area; housing regulation
-
 ## Authors
 
 | 顺序 | 名字 | 单位 | 邮箱及 ORCID |
@@ -41,9 +35,11 @@ compact housing; minimum space standards; transformable furniture; functional ca
 
 ## Financial disclosure
 
-This research was funded by the Shenzhen Polytechnic University Postdoctoral Fund (grant number 6026331014K). Funder website: https://english.szpu.edu.cn/.
+This research was funded by the Shenzhen Polytechnic University Postdoctoral Fund (grant number 6026331014K) to ZL.
 
-待确认该项基金的获奖作者姓名缩写和资助方角色。若资助方无参与，可在上述声明后加上下面的原句。
+[资助方官网](https://english.szpu.edu.cn/)
+
+资助方角色待作者确认。若资助方无参与，请将下面这句加在声明末尾。
 
 > The funders had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.
 
@@ -71,11 +67,11 @@ OpenAI Codex and Anthropic Claude were used to assist with research planning, de
 
 ## Cover letter and editorial details
 
-建议学术编辑为东北师范大学 Ye Wei。其近期在 PLOS ONE 处理过建成环境量化研究。请作者在提交前确认没有相关利益冲突。若与 PLOS 有本稿相关的既往沟通或有需回避的审稿人，在投稿信内如实补充。 [PLOS ONE 编辑署名记录](https://doi.org/10.1371/journal.pone.0343003)
+建议学术编辑字段留空。若与 PLOS 有本稿相关的既往沟通或有需回避的审稿人，在投稿信内如实补充。
 
 ## Author checks before submission
 
 - 核对通讯作者 ORCID、两位合作者邮箱及 CRediT 分工。
-- 填写基金受资助人的姓名缩写和资助方角色。
-- 确认 Buildings 审稿已结束，旧转投邀请未形成在审稿件，全部作者批准此次 PLOS ONE 投稿。
+- 确认资助方在研究中的角色。
+- Buildings 已拒稿。请确认旧转投邀请未形成在审稿件，以及全体作者批准此次 PLOS ONE 投稿。
 - 核对投稿信日期及投稿系统生成的稿件 PDF，逐项查看主图和 Supporting Information 的下载项。
