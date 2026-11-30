@@ -258,7 +258,7 @@ Peng's method makes the opening sentence of each paragraph right. Readers also n
 | Technical labels per 100 words in Results and Discussion | ≤ 2 |
 | Numbers per 100 words in Results | ≤ about 8–12 |
 
-Keep a small script in the repository that reports these per section, so co-writers can self-check.
+Keep a small script in the repository that reports these per section, so co-writers can self-check (a copy is in github.com/Casey-sketch-cyber/paperwrite, `tools/readability_report.py`).
 
 **Moving detail out without losing it**
 - Technical procedure (cleaning steps, solver settings, formal boundary cases, settings of auxiliary analyses) goes to a supplementary methods text (e.g. PLOS "S1 Text").
