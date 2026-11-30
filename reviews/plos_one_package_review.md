@@ -49,3 +49,26 @@ PR #24 (Buildings Stage 2c) is approved and merged as the record of the Building
 - **Item 4, funding:** the statement is correct and the grant recipient is Zhantu Liang (ZL). Write in `SUBMISSION_FORM.md`: "This research was funded by the Shenzhen Polytechnic University Postdoctoral Fund (grant number 6026331014K) to ZL." The funder-role sentence ("The funders had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.") stays marked for the author to confirm.
 - **Item 5:** *Buildings* rejected the manuscript, so the PLOS ONE submission is not a parallel submission. Remove the "确认 Buildings 审稿已结束" check from the form, or mark it done.
 - **Item 6:** leave the suggested academic editor field empty. Remove the named editor from `SUBMISSION_FORM.md` and from the cover letter, if it appears there.
+
+## Addendum: table readability (Claude, 2026-11-30, at the author's request)
+
+The author asked whether the table numbers should be bold. Bolding every number would not help; journals use bold sparingly, to point the eye. The real problem is layout, most of all in **Table 3**:
+- it has 11 columns over about three pages;
+- each confidence interval wraps onto three lines;
+- column headers break mid-word ("S2 im- proves", "Bound- only im- proved");
+- the table title sits below the table.
+
+**[should] Codex, formatting only. Do not change any value, row or column.**
+
+7. **Title above the table.** For Tables 1–4, put "Table N." and its title above the table, as in the PLOS template. Notes and abbreviations go below.
+8. **Landscape pages for Table 3** (and Table 2 if it still wraps), e.g. with `pdflscape`/`rotating`. Each value and its CI should fit on at most two lines. Allow headers to wrap only at spaces; no hyphenation.
+9. **Shorter headers with a key.** Use short headers ("Pairs", "Full S0", "S2 > S0", "Form effect", "Time effect", "Identified n", "Median ΔEA", "Bound-only n", "Lower bound", "All-pair ΔEA", "ΔA_min") and define each one in the table notes. The arrows (↑) can move into the notes too.
+10. **Selective emphasis.**
+    - In Table 3, set the block headings in bold: "Observed plans (D1 + D2)" and "Generated shells (D3)".
+    - Bold only the values the text quotes as headline results:
+      - observed couple and parent-and-child "Median ΔEA" (6.21 [4.20, 10.00] and 5.00 [4.20, 8.00]);
+      - observed parent-and-child ΔA_min (10.78 [9.15, 12.70]);
+      - in Table 4, the 45 m² disagreement rates 55.7% and 52.7%.
+    - Explain it in the notes: "Bold values are discussed in the text."
+    - Light row separators between household blocks are fine. No colour or shading (PLOS).
+11. Apply 7–10 to the Word manuscript as well: native Word tables, landscape section for Table 3, and the same bold values.
