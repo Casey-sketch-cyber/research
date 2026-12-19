@@ -1,0 +1,11 @@
+# Source checks
+
+Checked during revision. The new bibliography entries below use the provider title or publisher record.
+
+- whohousing. The [WHO guideline](https://iris.who.int/bitstream/handle/10665/276001/9789241550376-eng.pdf) includes the household crowding chapter. Used for scope, without attributing an area cutoff.
+- chanhousing. The [publisher record](https://link.springer.com/article/10.1007/s10901-023-10026-0) confirms Siu Ming Chan, 2023, volume 38, pages 2229–2246 and qualitative interviews. No causal risk estimates used.
+- englandspace. The [government standard](https://www.gov.uk/government/publications/technical-housing-standards-nationally-described-space-standard/technical-housing-standards-nationally-described-space-standard) concerns gross internal area, rooms and storage.
+- bhurecognition. The [government recognition guidance](https://www.bhu.gov.hk/eng/regulatory-regime/recognition/) includes partitions and columns. No direct legal compliance claim. [Ulrich's article](https://faculty.wharton.upenn.edu/wp-content/uploads/2025/07/ulrich-min-spatial-housing-buildings-15-02623-24July2025.pdf) discusses circulation, storage and privacy and labels the measure internal floor area. Wall treatment could not be harmonized.
+- The [published Firth two-group equivalence](https://onlinelibrary.wiley.com/doi/10.1002/sim.7273) supplies the half-cell benchmark used in tests/test_r1.py.
+- [Swiss Dwellings](https://zenodo.org/records/7788422) metadata linked the CC BY 4.0 legal code. [ResPlan](https://github.com/m-agour/ResPlan/blob/main/LICENSE) distinguishes licensed derived data and MIT software. [ABO](https://amazon-berkeley-objects.s3.amazonaws.com/index.html) specifies CC BY 4.0. [Hong Kong terms](https://data.gov.hk/en/terms-and-conditions) require source and ownership acknowledgment.
+- [PLOS One submission guidelines](https://journals.plos.org/plosone/s/submission-guidelines) and [figures](https://journals.plos.org/plosone/s/figures) checked for section headings, legibility and TIFF specifications. Local checks do not constitute journal preflight approval.
