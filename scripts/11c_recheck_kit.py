@@ -1,7 +1,6 @@
 """Compare nine frozen furniture vectors with symmetric quality scoring."""
 
 from datetime import datetime, timezone
-import fcntl
 from pathlib import Path
 import time
 
@@ -226,6 +225,7 @@ def main() -> None:
         return
     ROOT.mkdir(parents=True, exist_ok=True)
     with (ROOT / ".run.lock").open("w") as lock:
+        import fcntl  # POSIX lock needed only by the execution driver
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
             run(config, digest)
