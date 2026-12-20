@@ -12,3 +12,7 @@ Fixed before acquisition and estimation. Preserve the original plan, trials and 
 ## Budget correction before any solves
 
 The flat budget above came from the default YAML. The accepted run manifest results/expA/run.json overrides it. No flat-budget second-round trials were run. For H2/C2/E2/I2 use the actual unit NIA (scaled NIA in E2), small through 20 + 1e-8 m² with 0.10 m anchors, four workers and 120 s, otherwise 0.20 m, one worker and 30 s. Keep the five-second rounds, 30 lazy iterations, prepared candidates, validated incumbent reuse and compatible strategy sharing. Reconstruct original A incumbents before corrected F1 H3/H4 search where applicable, since saved layouts are unavailable. H2 replicates use 1×, with matched seed at 2× and 4× (240/480 or 60/120 s). Read every 30-to-120 comparison above as 1× to 4×. Report by budget group and multiplier. Limit concurrent solves by worker count.
+
+## Schedule implementation before C2
+
+The common normalization factor on slot hours cancels in every variant's service ratio. Use proportional hours (night 6 or 10, unchanged other slots) in the integer model and verify scores against the 24-hour version. This avoids overflow from treating repeating decimals as exact fractions. Identical schedules reuse their own production baseline (including structurally inapplicable perturbations). Keep the original C scope of work-weight changes to the optional 0.3 demand. Reuse the H2 project-seed baseline for the nested C2 sample.
