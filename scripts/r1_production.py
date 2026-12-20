@@ -1,6 +1,7 @@
-﻿"""Reconstruct A and corrected F1 with production candidates and sharing."""
+"""Reconstruct A and corrected F1 with production candidates and sharing."""
 import json
 from copy import deepcopy
+from dataclasses import replace
 from importlib import import_module
 from pathlib import Path
 from fea.config import config_hash
@@ -30,6 +31,8 @@ def prepare(u,c,h):
 def schedule(c,name,label):
     h=parse_households(c["households"],c["furniture"])[name]
     if label=="base": return h
+    if label.startswith("night"):
+        return replace(h,slots=tuple(replace(s,start=0,end=s.hours*float(label[5:])) if s.name=="night" else s for s in h.slots))
     return dict(trial._variants(h))[label]
 
 def solve(u,name,z=seed,mult=1,label="base",static=False):
@@ -64,6 +67,10 @@ def solve(u,name,z=seed,mult=1,label="base",static=False):
         for s,l in previous.items():
             v=validate_layout(l,grid,c,h)
             assert v["pass"] and abs(v["fci"]-l["fci"])<1e-8
+            if label.startswith("night"):
+                normalized=dict(trial._variants(schedule(c,name,"base")))[label]
+                check=validate_layout(l,grid,c,normalized)
+                assert check["pass"] and abs(check["fci"]-v["fci"])<1e-8
             info=l["solver"]
             obj,bound=info.get("objective"),info.get("bound")
             logs.append(dict(unit_key=u.unit_key,household=name,strategy=s,stage=stage,seed=z,mult=mult,
