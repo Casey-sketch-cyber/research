@@ -1,4 +1,4 @@
-﻿"""Freeze matched allocations, screen entrance perturbations, emit private jobs."""
+"""Freeze matched allocations, screen entrance perturbations, emit private jobs."""
 
 from dataclasses import replace
 from pathlib import Path
@@ -44,8 +44,10 @@ def repair(u):
     )
 
 
-def main(root, digest):
-    screen = pd.read_csv(out / "rescreen.csv")
+def main(root, digest, archive=False):
+    screen = pd.read_csv(out / ("rescreen_archive.csv" if archive else "rescreen.csv"))
+    if archive:
+        assert screen.matched.all() and len(screen) == 2742
     keys = set(screen[screen.matched].unit_key)
     x = pd.read_csv("results/expA_f1/analysis_p1/paired_equivalent_area.csv")
     x = x[
@@ -76,7 +78,9 @@ def main(root, digest):
     for pop, n, m in [("real_plans", 200, 80), ("D3", 40, 20)]:
         y = x[x.pooling == pop].drop_duplicates("unit_key")
         sample = allocation(y, n)
-        assert len(sample) == n and set(zip(y.source, y.band)) == set(zip(sample.source, sample.band))
+        assert len(sample) == n and set(zip(y.source, y.band)) == set(
+            zip(sample.source, sample.band)
+        )
         for i, r in enumerate(sample.itertuples()):
             for h in households:
                 for z, mult in [(seed, 1), (seed + 1, 1), (seed + 2, 1), (seed, 2), (seed, 4)]:
@@ -87,7 +91,9 @@ def main(root, digest):
                         if other != base:
                             add(r.unit_key, h, r.nia_m2, "C", label=label)
     for h, g in x[
-        x.identified_positive_area_gain & (x.source != "D3") & x.household.str.startswith(("H3", "H4"))
+        x.identified_positive_area_gain
+        & (x.source != "D3")
+        & x.household.str.startswith(("H3", "H4"))
     ].groupby("household"):
         for r in g.sample(min(60, len(g)), random_state=seed).itertuples():
             add(r.unit_key, h, r.nia_m2, "E", target=r.S2, index=r.delta_ea_m2)
@@ -125,7 +131,10 @@ def main(root, digest):
 if __name__ == "__main__":
     p = prepare_cli(__doc__)
     p.add_argument("root", type=Path)
+    p.add_argument(
+        "--archive", action="store_true", help="Use independently verified original geometry"
+    )
     a = p.parse_args()
     _, digest, _ = start_run(a, "18_sample")
     if not a.dry_run:
-        main(a.root, digest)
+        main(a.root, digest, a.archive)
