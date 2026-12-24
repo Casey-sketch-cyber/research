@@ -1,151 +1,615 @@
-﻿"""Assemble exact source strings for the writing team."""
+"""Create a neutral, source-linked numerical index from the archived analyses.
 
+Produce the release index only after the timed records and displays exist.
+For a private check of the other sections use --untimed with an explicit --out.
+"""
+
+from __future__ import annotations
 from pathlib import Path
+import re
+
+import numpy as np
 import pandas as pd
+
 from fea.io import prepare_cli, start_run
 
-out = Path("results/r1")
-lines = [
-    "# Revision evidence by research question",
-    "",
-    "Values are fractions unless labelled otherwise. Intervals are 95% percentile intervals where supplied. A dash denotes no estimate. S1 minus S0 is form, S2 minus S1 is time and S2 minus S0 is total. Paths without directories refer to results/r1. The historical short searches measure stress only.",
-    "",
-]
+ROOT = Path("results/r1")
+NAMES = {"H1": "commuter", "H2": "remote worker", "H3": "couple", "H4": "parent and child"}
 
 
-def section(title):
-    lines.extend(
-        [
+def path(name: str) -> Path:
+    p = Path(name + ".csv")
+    return p if p.parts[0] == "results" else ROOT / p
+
+
+def read(name):
+    return pd.read_csv(path(name), low_memory=False)
+
+
+def show(x):
+    if pd.isna(x) or x == "":
+        return "—"
+    if isinstance(x, (float, np.floating)):
+        if x == 0:
+            return "0"
+        return f"{x:.9g}"
+    return str(x).replace("|", "\\|").replace("\n", " ")
+
+
+class Index:
+    """Group quantities by question and keep the analysis denominator explicit."""
+
+    def __init__(self, untimed):
+        self.lines = [
+            "# Numerical evidence by research question",
             "",
-            "## " + title,
+            "All source paths are relative to the repository root. Values here use up to nine significant digits. The CSV files preserve the stored precision. A dash indicates an unavailable or inapplicable result. Shares are fractions. Areas use m².",
+            "",
+            "H1 is a single commuter, H2 a single remote worker, H3 a couple and H4 a parent and child. The analysis ID H2 denotes a repeated-search experiment. Total is S2 − S0, form is S1 − S0 and time is S2 − S1. The observed plans are D1 and D2. D3 and the separate Hong Kong grid are generated.",
+            "",
+            "The primary family comprises the four observed total effects. Other comparisons are exploratory. Intervals are percentile intervals unless stated otherwise. Ranges of bounds and of design perturbations are separate from sampling intervals.",
+        ]
+        if untimed:
+            self.lines += [
+                "",
+                "Internal check. The timed experiments are omitted in this version.",
+            ]
+        self.sources = set()
+        self.untimed = untimed
+
+    def section(self, title, note=""):
+        self.lines.extend(["", "## " + title])
+        if note:
+            self.lines += ["", note]
+        self.lines += [
             "",
             "Quantity | Value with interval where available | n | Source file | Analysis ID",
-            "---|---|---|---|---",
+            "---|---|---:|---|---",
         ]
-    )
 
+    def row(self, key, value, n, source, code):
+        p = path(source)
+        if p not in self.sources:
+            if not p.is_file():
+                raise FileNotFoundError(p)
+            self.sources.add(p)
+        self.lines.append(f"{key} | {value} | {show(n)} | `{p.as_posix()}` | {code}")
 
-def row(key, value, n, file, code):
-    lines.append(f"{key} | {value} | {n} | {file} | {code}")
+    def table(self, code, source, labels, n, values, *, subset=None, prefix=""):
+        x = read(source)
+        x = x.loc[subset(x)] if subset else x
+        if len(x) == 0:
+            raise ValueError(f"No records in {source}")
+        for d in x.to_dict("records"):
+            key = " ".join([prefix] + [show(d[k]) for k in labels.split()]).strip()
+            v = ", ".join(f"{k}={show(d[k])}" for k in values.split())
+            self.row(key, v, d[n] if isinstance(n, str) else n, source, code)
 
-
-def table(code, name, labels, n, values, query=None):
-    f = name + ".csv"
-    x = pd.read_csv((Path(f) if "/" in f else out / f), dtype=str, keep_default_na=False)
-    if query is not None:
-        x = x[query(x)]
-    for d in x.to_dict("records"):
-        key = " ".join(d[k] for k in labels.split())
-        v = ", ".join(k + "=" + (d[k] or "—") for k in values.split())
-        row(key, v, d.get(n, n), f, code)
-
-
-def write():
-    section("Corpus and validity checks")
-    for f in ["corpus", "sample", "screen", "production", "hk"]:
-        table("N2", "match_" + f, "source", "frozen", "matched rate")
-    table("I", "selection", "source sample", "n", "median_area rooms one_room kitchen_dining")
-    table(
-        "I2",
-        "i2",
-        "h strategy",
-        "selected",
-        "retained adequate lower recovered additional_adequate with_repair",
-    )
-    table("G", "mutations", "class metres", "1", "flag detected rejected fci")
-    x = pd.read_csv(out / "expert.csv")
-    row("Expert sample", "Ratings pending", len(x), "expert.csv", "G")
-    section("RQ1 · Service, strategy contrasts and computation")
-    table("H2", "h2", "pop h contrast", "n", "mean lo hi sampled shift shift_lo shift_hi interpret")
-    table("H2", "h2_agreement", "pop h strategy", "n", "signed mae exact max_abs")
-    table("H2", "h2_quality", "strategy cap mult", "n", "optimal gaps q25 median q75 p95 maximum")
-    table("H", "proof", "strategy", "n", "optimal primary_bound")
-    table("H", "quality", "strategy", "n", "valid optimal gaps median_gap max_gap")
-    table("H", "uncertainty", "h contrast", "—", "change expanded_low expanded_high detectable")
-    table("J", "effects", "mode h contrast", "2109", "mean lo hi p holm")
-    table("A/K/L", "bands", "pop h band", "n", "static delta burden")
-    table("K", "burden", "h", "n", "mean rho")
-    table("B", "overlap", "h bin strategy", "observed", "shells median_obs median_shell ks")
-    table(
-        "C2",
-        "c2",
-        "pop h scenario",
-        "n",
-        "changed base total change S0_base S0_change S1_base S1_change S2_base S2_change",
-    )
-    table("C", "schedules", "h strategy variable", "size", "mean min max")
-    table("Sensitivity", "older", "ablation strategy", "n", "passed fci tb")
-    section("RQ2 · Area indices, support and threshold crossings")
-    table(
-        "D",
-        "results/expA_f1/analysis_p1/area_gain_summary",
-        "pooling household",
-        "n_units",
-        "n_fci_improved n_identified_positive_gains n_lower_support_limited_gains n_right_censored_gains median_delta_ea_identified_positive_m2 median_delta_ea_identified_positive_m2_ci_lo median_delta_ea_identified_positive_m2_ci_hi",
-        lambda x: (x.pooling == x.reference_pooling)
-        & (x.method == "median_bin_cummax")
-        & (x.stratum == "overall"),
-    )
-    table(
-        "D", "curves", "h method width", "2109", "identified share conditional median_lower mean_lower"
-    )
-    table("D", "bootstrap", "h target", "valid", "lo hi")
-    table("E", "concordance", "", "n", "matched rho")
-    table("E2", "e2", "h", "n", "matched censored rho")
-    table("F", "crossings", "pop h tau left right", "—", "a_left a_right difference supported")
-    table(
-        "F",
-        "agreement",
-        "pop h strategy tau cutoff",
-        "n",
-        "agreement below_and_adequate above_and_inadequate",
-    )
-    section("RQ3 · Hong Kong models and fixed kits")
-    table(
-        "HK",
-        "results/g3_review_k3/hk_scenario_summary",
-        "household strategy",
-        "n_shells",
-        "adequate_share a_min a_min_status ci_lo ci_hi delta_a_min_vs_S0_m2 delta_ci_lo delta_ci_hi mean_shell_gap_reduction_m2",
-    )
-    table(
-        "K3",
-        "results/g3_review_k3/hk_h3_size_bands",
-        "area_min_m2 area_max_m2",
-        "n_pairs",
-        "kit_mean_fciq catalogue_mean_fciq kit_adequate catalogue_adequate",
-    )
-    table(
-        "K3",
-        "results/g3_review_k3/paired_effects",
-        "household cohort kit_id",
-        "n_pairs",
-        "mean_kit_minus_catalogue ci_lo ci_hi kit_adequate catalogue_adequate",
-    )
-    table("M", "weights", "h strategy penalty", "n", "adequate")
-    table("M2", "m2_agreement", "h strategy", "n", "mae signed equal frozen rerun")
-    x = pd.read_csv(out / "m2.csv", dtype=str)
-    for (h, s), g in x.groupby(["h", "strategy"]):
-        for scenario, sub in [
-            ("equal", g[g.scenario == "equal"]),
-            ("one at a time", g[g.scenario.str.startswith("dim")]),
-            ("Dirichlet", g[g.scenario.str.startswith("draw")]),
-        ]:
-            vals = sub.adequate.tolist()
-            row(
-                f"{h} {s} {scenario}",
-                f"Adequacy range {min(vals,key=float)} to {max(vals,key=float)}",
-                g.n.iloc[0],
-                "m2.csv",
-                "M2",
+    def corpus(self):
+        p = self.table
+        self.section("Study populations and geometry")
+        for f in ["corpus", "sample", "screen", "production", "hk"]:
+            p("N2", "match_" + f, "source", "frozen", "matched rate", prefix=f)
+        p(
+            "N2",
+            "archive_counts",
+            "source",
+            "n",
+            "verified masks_equal included original_hash_reproduced",
+            prefix="screened",
+        )
+        p(
+            "A",
+            "display/counts",
+            "",
+            "observed",
+            "min median below20 at_least40 share40",
+            prefix="Observed NIA",
+        )
+        p(
+            "I",
+            "display/site_cap",
+            "site_size",
+            "eligible",
+            "sites selected unselected largest_site",
+        )
+        p("I", "selection", "source sample", "n", "median_area rooms one_room kitchen_dining")
+        p(
+            "H2/C2",
+            "display/sample_allocation",
+            "pop source band",
+            "full",
+            "h2 c2 population_weight",
+        )
+        self.section(
+            "Screening sensitivity",
+            "All-fail shares use all selected observed plans. The repair scenario also counts each remaining screen failure as inadequate.",
+        )
+        p("I", "exclusion", "h strategy", "selected", "retained adequate lower")
+        repairs = read("repair")
+        assert len(repairs) == 123 and repairs.recovered.sum() == 5
+        self.row(
+            "Entrances",
+            f"below 0.90 m={repairs.width.lt(0.90).sum()}, recovered={repairs.recovered.sum()}",
+            len(repairs),
+            "repair",
+            "I2",
+        )
+        if not self.untimed:
+            p(
+                "I2",
+                "display/entrance_recovery",
+                "h strategy",
+                "n_recovered",
+                "mean_fci added_adequate n_evaluable adequate_evaluable n_selected lower_with_repair",
             )
-    lines.extend(["", Path("reports/R1_INTERPRETATION.md").read_text(encoding="utf-8-sig")])
-    (out / "SUMMARY_FOR_WRITING.md").write_text("\n".join(lines), encoding="utf8")
+        self.section(
+            "Checks on the validator",
+            "Each sampled arrangement represents one dwelling, schedule and strategy. No human rating is imputed. A rejected mutation counts as detected only with its intended flag.",
+        )
+        p("G", "mutations", "class metres", 1, "flag detected rejected fci")
+        p(
+            "G",
+            "sample_mutations_summary",
+            "test",
+            "total",
+            "eligible errors target_flag rejected detected additional",
+        )
+        sample = read("expert_full")
+        self.row(
+            "Sampled arrangements",
+            f"distinct dwellings={sample.unit_key.nunique()}, no human scores",
+            len(sample),
+            "expert_full",
+            "G",
+        )
+        self.section(
+            "Convergence with a bedroom criterion",
+            "H3 on D2. The difference is the mean with at least two potential places minus the mean with fewer. Adjusted comparisons standardize over overlapping area bins. Both measures use the same plan geometry.",
+        )
+        p(
+            "L",
+            "bedroom_convergence",
+            "rule adjusted outcome",
+            "compared",
+            "eligible groups n_ge2 n_lt2 ge2 lt2 difference lo hi supported draws",
+        )
+
+    def capacity(self):
+        p = self.table
+        self.section(
+            "RQ1 · Full-sample paired means",
+            "These are sampling intervals. Solver spread and its decision rule are reported separately.",
+        )
+        p("A/J", "display/totals", "pop h contrast", "n", "mean lo hi")
+        p("J", "effects", "mode h contrast", 2109, "mean lo hi p holm")
+        self.section(
+            "RQ1 · Area bands and switching burden",
+            "Bands are labeled by lower limit. The last band includes 50 m². TB is a modeled effort score. The rank correlations use the identified positive gains only.",
+        )
+        p(
+            "A/K/L",
+            "display/bands_ci",
+            "pop band h",
+            "n",
+            "s0_mean gain lo hi full_s0 adequate_s0 adequate_s2 improved tb_mean tb_positive",
+        )
+        p("K", "burden", "h", "n", "mean rho", prefix="Identified TB")
+        self.section(
+            "RQ1 · Coverage shared by observed and generated plans",
+            "The n column is the observed count in the shared 2 m² bin.",
+        )
+        p("B", "overlap", "h bin strategy", "observed", "shells median_obs median_shell ks")
+        self.section(
+            "RQ1 · Search and validation diagnostics",
+            "CP-SAT status is distinct from attaining the service bound with no switching burden. A recorded optimization gap concerns the search objective. Repeated attempts are dependent.",
+        )
+        p(
+            "H",
+            "production_quality",
+            "group strategy",
+            "n",
+            "optimal at_bound shared gaps q25 median q75 p95 maximum attempts invalid access_adjusted",
+        )
+        p(
+            "H",
+            "display/certified",
+            "by group strategy",
+            "n",
+            "full at_bound_zero_burden cp_sat_optimal certified gaps gap_median gap_q75 gap_p95",
+        )
+        p(
+            "H",
+            "display/benchmark_summary",
+            "method",
+            "n",
+            "n_valid mean median runtime_mean runtime_median n_tied_or_best n_below_best mean_deficit_all mean_deficit_if_below difference_vs_annealing",
+        )
+        stress = read("trials").query("extra == 0")
+        assert len(stress) == 432
+        for (cap, s), g in stress.groupby(["cap", "strategy"]):
+            self.row(
+                f"Early stress test {cap} s {s}",
+                f"validated={int(g.valid.sum())}, optimal={int(g.status.eq('OPTIMAL').sum())}, mean={show(g.score.mean())}, median={show(g.score.median())}",
+                len(g),
+                "trials",
+                "H",
+            )
+        self.section(
+            "RQ1 · Accessibility and perturbations",
+            "The older-adult rows use a separate schedule on the benchmark units. The all-unit rows count structural failures as zero. Changes in the sensitivity arms use their own matched baselines.",
+        )
+        p(
+            "C",
+            "older_detail",
+            "strategy",
+            "n",
+            "structural passed fci_incl_zeros fci_if_pass tb_incl_zeros",
+            prefix="Older adult",
+        )
+        p(
+            "C",
+            "display/older_by_source",
+            "src subset strategy",
+            "n",
+            "reachable fci adequate",
+            prefix="Older adult",
+        )
+        p(
+            "C",
+            "display/walkway",
+            "h",
+            "n",
+            "reachable change_all change_reachable",
+            prefix="Walking width",
+        )
+        p(
+            "C/F",
+            "display/sensitivity_arms",
+            "sample household condition_id label",
+            "n",
+            "n_structural_zero change_adequate_S0 change_adequate_S2 change_mean_fci_S2 change_mean_form_effect change_mean_time_effect change_mean_total change_median_saving_m2 change_delta_point change_delta_status change_delta_lo change_delta_hi",
+        )
+
+    def timed(self):
+        p = self.table
+        self.section(
+            "RQ1 · Repeated searches",
+            "The full-sample mean must clear both conditions in the protocol. Its unit-plus-seed interval must exclude zero and its magnitude must exceed both absolute endpoints of the matched 4× minus 1× shift interval. The cluster-plus-seed summaries are an additional check.",
+        )
+        p(
+            "H2",
+            "h2",
+            "pop h contrast",
+            "n",
+            "mean lo hi sampled shift shift_lo shift_hi interpret cluster_seed_lo cluster_seed_hi cluster_gate cluster_seed_p cluster_seed_holm",
+        )
+        self.section(
+            "RQ1 · Seed variation and agreement",
+            "The 2× and 4× shifts and the mean within-plan SD use the full cell proportions. The median SD, upper quantile, variable case counts and replication agreement describe the sampled plans. The signed comparison is rerun minus stored score.",
+        )
+        p(
+            "H2",
+            "h2",
+            "pop h contrast",
+            "sampled",
+            "seed_vary seed_sd_mean seed_sd_median seed_sd_q95 mean_shift2",
+        )
+        p("H2", "h2_agreement", "pop h strategy", "n", "signed mae exact max_abs")
+        p(
+            "H2",
+            "h2_quality",
+            "strategy cap mult workers",
+            "n",
+            "valid optimal primary_bound gaps q25 median q75 p95 maximum",
+        )
+        self.section(
+            "RQ1 · Schedule perturbations",
+            "Within each source population these are unweighted summaries of the replication subset. Base is the project seed at the production limit. Changes in the three adequate shares are differences in fractions. An unchanged schedule reuses its own baseline.",
+        )
+        p(
+            "C2",
+            "c2",
+            "pop h scenario",
+            "n",
+            "changed base total change S0_base S0_rate S0_change S1_base S1_rate S1_change S2_base S2_rate S2_change",
+        )
+
+    def area(self):
+        p = self.table
+        self.section(
+            "RQ2 · Curve-referenced equivalent area",
+            "The median and its refit and fixed intervals refer only to identified positive gains. Lower and upper medians use every pair. They bound an index and are separate from confidence intervals. The unbounded count is the number with no finite upper endpoint.",
+        )
+        p(
+            "D",
+            "display/area_intervals",
+            "pop h",
+            "n",
+            "identified share median refit_valid refit_lo refit_hi fixed_lo fixed_hi median_lower median_upper mean_lower unbounded exact_zero",
+        )
+        p(
+            "D",
+            "results/expA_f1/analysis_p1/area_gain_summary",
+            "pooling household",
+            "n_units",
+            "share_fully_functional_S0 n_fci_improved n_identified_positive_gains n_lower_support_limited_gains n_right_censored_gains",
+            subset=lambda d: d.pooling.eq(d.reference_pooling)
+            & d.method.eq("median_bin_cummax")
+            & d.stratum.eq("overall"),
+        )
+        self.section(
+            "RQ2 · Reference shape and bin width",
+            "Widths are in m². In the resampling rows n counts successful draws. Refitting the curve can change which cases are identified.",
+        )
+        p(
+            "D",
+            "curves",
+            "h method width",
+            2109,
+            "identified share conditional median_lower mean_lower",
+        )
+        p("D", "bootstrap", "h target", "valid", "lo hi")
+        if not self.untimed:
+            self.section(
+                "RQ2 · Scaling the same dwelling",
+                "Only observed plans with identified positive gains entered the scaling check. Differences are matched static increments minus curve-referenced gain. The 0.25 m² search precision concerns the final bracket. No match by +20 m² does not rule out an untested solution. Correlations and errors use matched cases only.",
+            )
+            p(
+                "E2",
+                "e2",
+                "h",
+                "n",
+                "matched censored rho median_curve median_static median_signed mae median_abs within_1m2 within_2m2",
+            )
+        self.section(
+            "RQ2 · Firth crossings and paired reductions",
+            "For single rows the point is the 50% crossing of the fitted adequacy probability. For pairs it is the first crossing minus the second. The 95% interval uses the subset of supported bootstrap fits only when at least 80% of the 1,000 paired draws are supported. The Hong Kong grid uses the quality score.",
+        )
+        p(
+            "F",
+            "crossings_precision",
+            "pop h tau left right",
+            "n",
+            "groups rate point supported draws valid lo hi status",
+        )
+        self.section(
+            "RQ2 · Agreement of different criteria",
+            "Cutoffs compare two constructs. The index does not adjudicate a legal or health standard. Comparators met by every member or by none are uninformative as discrimination tests.",
+        )
+        p(
+            "F",
+            "agreement",
+            "pop h strategy tau cutoff",
+            "n",
+            "agreement below_and_adequate above_and_inadequate",
+        )
+        p(
+            "F",
+            "display/agreement_area_basis",
+            "h strategy cutoff",
+            "n",
+            "agree below_ok above_not",
+            prefix="Basis check",
+        )
+
+    def scenarios(self):
+        p = self.table
+        self.section(
+            "RQ3 · Generated model units and furniture dimensions",
+            "The design grid is unweighted. S2_kit in the component tables refers to the extra search of the standard catalogue. The compact and larger kits are separate arms. Each strategy groups 30 templates crossed with 13 integer areas.",
+        )
+        p("M2", "display/hk_strategy", "h strategy", "n", "adequate share fciq_mean no_penalty")
+        p("M2", "display/hk_band", "h strategy band", "n", "adequate share fciq_mean no_penalty")
+        p(
+            "M2",
+            "display/hk_area_m2",
+            "h strategy area_m2",
+            "n",
+            "adequate share fciq_mean no_penalty",
+        )
+        self.section(
+            "RQ3 · Original unpenalized fits and transfer",
+            "The historical fits below are provided for traceability. Use the Firth table for the revised crossing estimates.",
+        )
+        p(
+            "HK",
+            "results/g3_review_k3/hk_scenario_summary",
+            "household strategy",
+            "n_shells",
+            "adequate_share a_min a_min_status ci_lo ci_hi delta_a_min_vs_S0_m2 delta_ci_lo delta_ci_hi",
+        )
+        p(
+            "K3",
+            "display/training_transfer",
+            "household cohort kit_id",
+            "n_pairs",
+            "mean_kit_fciq mean_catalogue_fciq mean_kit_minus_catalogue ci_lo ci_hi kit_better equal kit_worse kit_adequate catalogue_adequate",
+        )
+        self.section(
+            "RQ3 · Fixed layouts under alternative weights",
+            "The six penalty weights vary while the assignments stay fixed. Equal weights replicate the original quality scores. The 12 one-at-a-time settings and 100 Dirichlet vectors are alternative value judgments. In the paired rows n counts settings, with the same vector applied to both strategies.",
+        )
+        p(
+            "M2",
+            "m2_verified",
+            "h strategy",
+            "n",
+            "max_abs_fci max_abs_fciq max_abs_tb",
+            prefix="Archive",
+        )
+        p(
+            "M2",
+            "m2_agreement",
+            "h strategy",
+            "n",
+            "mae signed equal frozen rerun",
+            prefix="Equal weights",
+        )
+        p(
+            "M2",
+            "m2_ranges",
+            "h strategy family",
+            "n",
+            "settings min_share max_share supported min_crossing max_crossing min_mean max_mean",
+        )
+        p(
+            "M2",
+            "display/m2_paired",
+            "contrast family",
+            "n",
+            "supported area_min area_median area_max area_positive adeq_min adeq_max adeq_positive",
+        )
+
+    def checks(self):
+        p = self.table
+        self.section(
+            "Related numerical comparisons",
+            "Daytime unoccupied area in a room has a different denominator from the dwelling curve index. The reconstruction is approximate.",
+        )
+        p(
+            "R",
+            "results/expR/reproduction",
+            "shell_id condition household strategy",
+            1,
+            "nia_m2 fci_validator tb free_activity_area_day_m2 gain_m2 gain_rel",
+        )
+        p(
+            "R",
+            "results/expR/generalization_summary",
+            "population household scope",
+            "n_units",
+            "mean_gain_m2 median_gain_m2 median_gain_rel share_zero",
+            subset=lambda x: x.scope.eq("overall"),
+        )
+        self.section(
+            "Held-out prediction checks",
+            "The denominator is the number evaluated for that target. Cases with a bound only are counted separately. Scores with no variation can have undefined rank correlation.",
+        )
+        p(
+            "P",
+            "display/model_performance",
+            "test_set household target model",
+            "n_evaluated",
+            "n_bound_only n_bound_violations mae rmse r2 spearman roc_auc infer_ms_per_unit",
+        )
+
+    def build(self):
+        self.corpus()
+        self.capacity()
+        if not self.untimed:
+            self.timed()
+        self.area()
+        self.scenarios()
+        self.checks()
+        return "\n".join(self.lines).strip() + "\n"
+
+
+def interpretation():
+    """Write the scope and direction of each analysis, from the actual summaries."""
+    data = read("h2")
+    assert len(data) == 24 and data.interpret.dtype == bool
+    decision = ((data.lo > 0) | (data.hi < 0)) & (
+        data["mean"].abs() > data[["shift_lo", "shift_hi"]].abs().max(axis=1)
+    )
+    assert (decision == data.interpret).all()
+    sentences = [
+        "## Interpretation of the repeated analyses",
+        "",
+        "The observed and generated samples have different size distributions. A contrast that misses the search criterion remains a descriptive difference between stored layouts. Passing that criterion does not establish global optimality, behavioral adherence or a safe floor area.",
+        "",
+        "### H2 · Stability of the three contrasts",
+        "",
+        "Sample | Household | Total | Form | Time",
+        "---|---|---|---|---",
+    ]
+    for pop in ["observed", "generated"]:
+        for h, label in NAMES.items():
+            q = data[data["pop"].eq(pop) & data.h.eq(h)].set_index("contrast")
+            assert len(q) == 3 and q.index.is_unique
+            assess = [
+                "passes" if q.loc[k, "interpret"] else "unresolved"
+                for k in ("total", "form", "time")
+            ]
+            sentences.append(" | ".join([pop, label, *assess]))
+    extra = data.interpret.ne(data.cluster_gate)
+    sentences += [
+        "",
+        f"Replacing unit draws with cluster draws while retaining the seed deviations changed {int(extra.sum())} of the {len(data)} decisions. The main rule uses the unit-plus-seed interval. The adjusted cluster tests cover the four observed totals. See `h2.csv`, `h2_seed.csv`, `h2_quality.csv` and `h2_agreement.csv`.",
+    ]
+    schedules = read("c2").query("changed")
+    assert len(schedules) == 50
+    sentences += ["", "### C2 · Schedule changes", ""]
+    for pop, g in schedules.groupby("pop", sort=False):
+        large = g.iloc[g.change.abs().to_numpy().argmax()]
+        row, strategy = g[["S0_change", "S1_change", "S2_change"]].abs().stack().idxmax()
+        peak = g.loc[row]
+        sentences.append(
+            f"In the {pop} subset, the largest absolute change in mean total effect was {large.change:+.5f} for {NAMES[large.h]} ({large.scenario}). The greatest absolute shift in the adequate share was {100*peak[strategy]:+.2f} percentage points for {NAMES[peak.h]} under {strategy[:2]} ({peak.scenario}). These are signed changes for the sampled units."
+        )
+        sentences.append("")
+    sentences.append(
+        "Sensitivity to stipulated demands cannot calibrate the prevalence of a routine. The full comparison, including unchanged schedules, is in `c2.csv`."
+    )
+    sentences += ["", "### E2 · Same-plan area increments", ""]
+    for v in read("e2").itertuples():
+        rho = "undefined" if pd.isna(v.rho) else f"{v.rho:.3f}"
+        line = f"For {NAMES[v.h]}, {v.matched} of {v.n} cases reached the target and {v.censored} had no match through +20 m²."
+        if v.matched:
+            line += f" In matched cases the rank correlation was {rho}, the median signed difference was {v.median_signed:+.2f} m² and the mean absolute error was {v.mae:.2f} m²."
+        sentences += [line, ""]
+    sentences += [
+        "The check compares a population index with a new search on resized geometry. Even a high rank correlation would not establish equality in square meters. Failed searches remain censored. See `e2.csv` and `e2_pairs.csv`.",
+        "",
+        "### I2 · Entrance sensitivity",
+        "",
+    ]
+    r = read("repair")
+    q = read("i2")
+    d = 100 * (q.with_repair - q.lower)
+    assert len(q) == 12 and (d >= -1e-9).all()
+    sentences += [
+        f"Of {len(r)} excluded plans, {r.width.lt(0.90).sum()} had the entrance widened and {int(r.recovered.sum())} passed the new screen. Across the twelve schedule and strategy combinations, this changed the all-fail bound by {d.min():.2f} to {d.max():.2f} percentage points. Genuine restrictions and geometric coding effects remain indistinguishable in many plans. See `repair.csv` and `i2.csv`.",
+        "",
+        "### M2 · Quality weights",
+        "",
+    ]
+    x = read("display/m2_paired").query("family == 'draw'").set_index("contrast")
+    sw, kit, com = [x.loc[name] for name in ("couple_switching", "couple_kit", "commuter_kit")]
+    sentences += [
+        f"For couples, switching lowered the fitted crossing in {int(sw.area_positive)} of {int(sw.supported)} supported Dirichlet comparisons, spanning {sw.area_min:.2f} to {sw.area_max:.2f} m². Against the extra catalogue search the larger couple kit lowered it in {int(kit.area_positive)} of {int(kit.supported)} supported settings, and the commuter kit lowered it in {int(com.area_positive)} of {int(com.supported)}. The results depend on the component weights. They describe rescoring of the same assignments. See `m2_ranges.csv` and `display/m2_paired.csv`."
+    ]
+    return "\n".join(sentences).strip() + "\n"
+
+
+def write(args):
+    if args.untimed and not args.out:
+        raise ValueError("Choose an explicit private --out for the interim index")
+    dest = args.out or ROOT / "SUMMARY_FOR_WRITING.md"
+    if args.untimed and dest.resolve().is_relative_to(Path.cwd().resolve()):
+        raise ValueError("The interim index belongs outside the release tree")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    book = Index(args.untimed)
+    text = book.build()
+    if not args.untimed:
+        summary = interpretation()
+        text += "\n" + summary
+        if args.out is None:
+            report = Path("reports/R1_INTERPRETATION.md")
+            report.write_text(
+                re.sub(r"^#", "", summary, flags=re.MULTILINE), encoding="utf8", newline="\n"
+            )
+    assert not re.search(r"(?i)\b(nan|inf|pending|todo)\b", text)
+    counts = [line for line in text.splitlines() if " | " in line]
+    dest.write_text(text, encoding="utf8", newline="\n")
+    print(len(book.sources), "evidence tables,", len(counts), "index lines")
 
 
 if __name__ == "__main__":
-    p = prepare_cli(__doc__)
-    a = p.parse_args()
-    start_run(a, "18_writing")
-    if not a.dry_run:
-        write()
+    parser = prepare_cli(__doc__)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--untimed", action="store_true")
+    args = parser.parse_args()
+    start_run(args, "18_writing")
+    if not args.dry_run:
+        write(args)

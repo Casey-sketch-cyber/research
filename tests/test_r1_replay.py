@@ -170,3 +170,16 @@ def test_original_views_are_checked_before_embedding(tmp_path, monkeypatch):
     manifest.write_bytes(manifest.read_bytes().replace(b"polish/", b"absent/", 1))
     with pytest.raises(ValueError, match="missing or changed"):
         replay.checked_views(Path("results/renders3d"))
+
+
+def test_evidence_index_separates_historical_and_repeated_analyses():
+    writer = import_module("18_r1_writing")
+    book = writer.Index(untimed=True)
+    text = book.build()
+    assert len(book.sources) >= 45
+    assert all(path.is_file() for path in book.sources)
+    assert all(row.count("|") == 4 for row in text.splitlines() if " | " in row)
+    assert "expert_full.csv" in text and "no human scores" in text
+    assert "m2_ranges.csv" in text and "crossings_precision.csv" in text
+    assert "entrance_recovery.csv" not in text
+    assert "uncertainty.csv" not in text and "weight_bounds.csv" not in text
