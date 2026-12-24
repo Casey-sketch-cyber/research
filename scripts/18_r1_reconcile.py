@@ -77,6 +77,8 @@ def main(args, digest):
     source = {row["unit_key"]: row for row in original}
     assert len(source) == len(original) and set(screen).issubset(source)
     select = ref[ref.unit_key.isin(source)]
+    select = select.copy()
+    select[metrics] = select[metrics].astype(float)
     assert len(select) == len(source)
     assert set(ref[ref.in_expA_sample].unit_key) == set(screen)
     raw = pd.read_parquet(
