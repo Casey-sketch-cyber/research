@@ -152,7 +152,13 @@ def release(out: Path, interim: bool = False) -> None:
             continue
         add(p, "recompute")
     if not interim:
-        add(R / "r1/trials2.csv.gz", "input")
+        for filename in (
+            "trials2.csv.gz",
+            "storage_correction.csv",
+            "conversion_platforms.csv",
+            "conversion_exceptions.csv",
+        ):
+            add(R / "r1" / filename, "input")
         for name in TIMED:
             add(R / "r1" / (name + ".csv"), "recompute")
     add("reproduce.py", "readme", Path("scripts/20_r1_replay.py").read_bytes())

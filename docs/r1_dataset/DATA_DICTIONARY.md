@@ -17,6 +17,7 @@ Table paths below are relative to `results/`. The D1 door and window summary use
 | corpus/corpus_units.csv, corpus/expA_sample.csv | Eligible, deduplicated roster and screening sample. The full source counts are in corpus/counts.csv. |
 | expA_f1/solutions.csv | All 31,428 final validated scores with runtime, status and primary-bound flag. |
 | expA_f1/analysis/layouts/showcase | Selected normalized geometries and final arrangements used for the three illustrative cases. |
+| r1/conversion_platforms.csv, r1/conversion_exceptions.csv | Each system's agreement with the frozen source manifest, using the same source readers. The second file identifies discrepant records. Results are reported separately by system. |
 | r1/rescreen.csv, r1/rescreen_archive.csv | The first screen used 2,741 exact public reconversion matches. The archive-backed screen covers all 2,742 selected units. |
 | r1/archive_geometry.csv, r1/archive_counts.csv, r1/raster_checks.csv | Results and raster digests of the second comparison. Selected plans agree at the scoring resolution, including the single plan with different polygon fingerprints. |
 | r1/production_diagnostics.csv.gz | Search statuses, objective, bound, relative gaps when defined, warm-start sharing and diagnostic event counts. |
@@ -29,6 +30,7 @@ Table paths below are relative to `results/`. The D1 door and window summary use
 | r1/bedroom_dimensions.csv, r1/night_credit.csv | Room geometry measurements and the two day types' sleep credit in the bedroom comparison. |
 | r1/sample_placements.json.gz, r1/sample_mutations.csv | Unaltered assignments and controlled validation tests on the 96-case stratified sample. The five defects within a case are dependent. |
 | r1/allocation.csv, r1/trials2.csv.gz | Scheduled trials and solver outputs. H denotes seed and cap trials, C schedule changes, E static matches after rescaling, I repaired entrances. The id links to the allocation. Final marks the stage retained. Time is in seconds. |
+| r1/storage_correction.csv | Records all 200 superseded C2 attempts by allocation id. Two initial scores are present when the consistency check halted an intermediate search. An empty pair marks a completed attempt also discarded under the correction rule. Never include either category as additional observations. |
 | r1/trials.csv | Historical 5 s and 15 s checks on nine dwellings. Only the 432 original-size runs (extra = 0) contribute. Use trials2 for the production-setting comparisons. |
 | ablations/summary.csv, g3/area_summary.csv, g3_review_k3/hk_scenario_summary.csv | Selected historic reference values for internal numerical checks. The Hong Kong a_min column is the original maximum-likelihood fit. Use r1/crossings_precision.csv for the Firth results in the article. |
 

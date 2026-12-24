@@ -104,6 +104,15 @@ class Index:
             "primary_D3 hk_grid shared",
             prefix="Generated area",
         )
+        if not self.untimed:
+            p(
+                "N2",
+                "conversion_platforms",
+                "system source",
+                "units",
+                "matched selected selected_matched area_mismatch hash_mismatch sample_changed",
+                prefix="Independent conversion",
+            )
         for f in ["corpus", "sample", "screen", "production", "hk"]:
             p("N2", "match_" + f, "source", "frozen", "matched rate", prefix=f)
         p(
@@ -330,6 +339,18 @@ class Index:
             "n",
             "changed base total change S0_base S0_rate S0_change S1_base S1_rate S1_change S2_base S2_rate S2_change",
         )
+
+        initial = read("storage_correction")
+        for label, z in initial.groupby("scenario"):
+            count = z.initial_disposition.eq("score_mismatch").sum()
+            self.row(
+                f"H4 implementation check, {label}",
+                f"initial score disagreements={count}, other attempts excluded={len(z) - count}, "
+                f"rerun in twentieths={len(z)}",
+                len(z),
+                "storage_correction",
+                "C2",
+            )
 
     def area(self):
         p = self.table

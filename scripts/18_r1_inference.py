@@ -379,11 +379,35 @@ def check_scalar_trials(t, allocation):
         check_rows(j, {"job": j, "rows": by_job[k]})
 
 
+def check_storage_audit(t, ledger):
+    """Keep all superseded attempts outside the accepted trial population."""
+    affected = t[t.storage_scale == 20]
+    assert len(affected) == 1200 and affected.id.nunique() == 200
+    assert affected.kind.eq("C").all() and affected.household.eq("H4_parent_child").all()
+    assert affected.groupby("scenario").id.nunique().to_dict() == {
+        "storage0.5": 100,
+        "storage1.5": 100,
+    }
+    fields = ["id", "household", "scenario", "workers"]
+    expected = affected[fields].drop_duplicates().sort_values("id").reset_index(drop=True)
+    supplied = ledger[fields].sort_values("id").reset_index(drop=True)
+    pd.testing.assert_frame_equal(expected, supplied, check_dtype=False, check_exact=True)
+    assert ledger.original_scale.eq(10).all() and ledger.corrected_scale.eq(20).all()
+    status = ledger.initial_disposition
+    assert status.isin(["score_mismatch", "superseded_complete"]).all()
+    error = status.eq("score_mismatch")
+    for name in ("initial_model_score", "initial_validator_score"):
+        assert ledger[name].notna().eq(error).all()
+        assert ledger.loc[error, name].between(-1e-9, 1 + 1e-9).all()
+    delta = (ledger.initial_model_score - ledger.initial_validator_score).abs()
+    assert delta[error].gt(1e-6).all()
+
+
 def infer(t):
     """Repeat all summaries from released scalar trial records."""
     assert t.validated.all() and not t.duplicated(["id", "stage", "strategy", "extra"]).any()
     assert t.id.nunique() == 7440 and t.allocation_hash.nunique() == 1
-    assert t.storage_scale.eq(20).sum() == 1200  # 200 C2 jobs × two stages × three strategies
+    check_storage_audit(t, pd.read_csv(out / "storage_correction.csv"))
     check_scalar_trials(
         t, pd.read_csv(out / "allocation.csv", float_precision="round_trip", low_memory=False)
     )

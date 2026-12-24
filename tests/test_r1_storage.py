@@ -75,3 +75,25 @@ def test_resume_and_reduction_reject_tenth_rounded_quarter_jobs(tmp_path):
     verify_storage_scale(dict(job, household="H1_single_commuter"), [{}])
     with pytest.raises(ValueError, match="storage scale"):
         verify_storage_scale(job, [{"storage_scale": 20}, {}])
+
+def test_audit_includes_both_superseded_conditions_and_excludes_spurious_scores():
+    check = import_module("18_r1_inference").check_storage_audit
+    jobs = pd.read_csv("results/r1/allocation.csv", low_memory=False)
+    data = jobs[jobs.household.eq("H4_parent_child") & jobs.label.isin(["storage0.5", "storage1.5"])]
+    ledger = data.rename(columns={"label": "scenario"}).reset_index(drop=True)
+    repeats = pd.concat([ledger.assign(storage_scale=20)] * 6)
+    ledger["original_scale"], ledger["corrected_scale"] = 10, 20
+    ledger["initial_disposition"] = "superseded_complete"
+    columns = ["initial_model_score", "initial_validator_score"]
+    ledger[columns] = float("nan")
+    ledger.loc[0, "initial_disposition"] = "score_mismatch"
+    ledger.loc[0, columns] = [0.1, 0.2]
+    check(repeats, ledger)
+    for bad in [ledger.iloc[1:], ledger.assign(original_scale=20)]:
+        with pytest.raises(AssertionError):
+            check(repeats, bad)
+    with pytest.raises(AssertionError):
+        check(repeats, ledger.assign(initial_model_score=0.1))
+    ledger.loc[0, columns] = [0.2, 0.2]
+    with pytest.raises(AssertionError):
+        check(repeats, ledger)
