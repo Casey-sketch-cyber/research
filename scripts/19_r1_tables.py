@@ -194,7 +194,6 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
     md(head, al, arearows([("Swiss Dwellings (D1)", "D1"), ("ResPlan (D2)", "D2")]), "SC")
     o = out
     x = pd.read_csv("results/r1/crossings_precision.csv")
-    f = lambda v: f"{v:.2f}".replace("-", "−")
     N = dict(H1="Single commuter", H2="Single remote worker", H3="Couple", H4="Parent and child")
     LABELS = dict(observed="Observed plans", D3="Generated shells", pooled="Pooled sample")
 
@@ -208,8 +207,8 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
         ].iloc[0]
         if not v.supported:
             return "unsupported"
-        return f(v.point) + (
-            f" [{f(v.lo)}, {f(v.hi)}]"
+        return f(v.point, 2) + (
+            f" [{f(v.lo,2)}, {f(v.hi,2)}]"
             if pd.notna(v.lo)
             else f" (no interval; {int(v.valid)} draws)"
         )
@@ -296,13 +295,44 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
     al = [":---", ":---"] + ["---:"] * 6
 
     md(head, al, agr("observed", U), "T9")
-    sh = next(k for k in g["pop"].unique() if k in ("shell", "shells", "generated", "D3"))
-    rows = (
-        [["Observed plans, Hong Kong cutoff", *r] for r in agr("observed", H)]
-        + [["Generated shells, Ulrich cutoff", *r] for r in agr(sh, U)]
-        + [["Generated shells, Hong Kong cutoff", *r] for r in agr(sh, H)]
+    # Check constant area indicators directly on the full cohort. The shorter
+    # inferential agreement table intentionally excludes all such comparisons.
+    score = pd.read_csv(
+        "results/expA_f1/solutions.csv", low_memory=False, float_precision="round_trip"
     )
-    md(["Comparison"] + head, [":---"] + al, rows, "SE")
+    rows = []
+    for generated, cut in ((False, H), (True, U), (True, H)):
+        src = score[score.source.eq("D3") == generated]
+        for h in N:
+            for st in ("S0", "S2"):
+                a = src[(src.strategy == st) & src.household.str.startswith(h)]
+                assert len(a) == (510 if generated else 2109)
+                ok = a.nia_m2.round(6) >= cut[h]
+                rows.append(
+                    [
+                        "Generated shells" if generated else "Observed plans",
+                        cut[h],
+                        N[h],
+                        st,
+                        *[pc((ok != (a.fci_validator >= tau)).mean()) for tau in T],
+                        "Yes" if ok.nunique() == 1 else "No",
+                    ]
+                )
+    md(
+        [
+            "Sample",
+            "Cutoff (m²)",
+            "Household",
+            "Strategy",
+            "Differ, τ = 0.90",
+            "Differ, τ = 0.95",
+            "Differ, τ = 1.00",
+            "Uninformative by construction",
+        ],
+        [":---", "---:", ":---", ":---", "---:", "---:", "---:", ":---"],
+        rows,
+        "SE",
+    )
     z = pd.read_csv(d / "agreement_area_basis.csv")
     md(
         [
