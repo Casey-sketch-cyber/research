@@ -105,7 +105,7 @@ The revision used Python 3.12.10 on Windows for public conversion and Python 3.1
 | D1 | [Swiss Dwellings 3.0.0](https://doi.org/10.5281/zenodo.7788422) | `382e528fae3220b7747f4e6bc7d79261fee1b5d4d7902f18c548c0e6f22ef80a` |
 | D2 | [ResPlan](https://github.com/m-agour/ResPlan) | `f718de8865e51bbe93b49b584798e3c536ed6b4b8a5d32f01b56812f389aeb46` |
 
-Obtain each archive from the provider under its terms. Use the supplied download command or supply the archives at `data/raw/swiss_dwellings/swiss-dwellings-v3.0.0.zip` and `data/raw/resplan/ResPlan.zip`. The second method needs only the verification step. Never deserialize a substitute file. D3 and the Hong Kong grid use the generator and stored specification. No product photographs or meshes are needed.
+Obtain each archive from the provider under its terms. Use the supplied download command or supply the archives at `data/raw/swiss_dwellings/swiss-dwellings-v3.0.0.zip` and `data/raw/resplan/ResPlan.zip`. When the two archives are already in place, start with `--verify-only`. The downloader checks the study SHA-256 values on both paths before producing a manifest. A mismatch stops acquisition. Only continue with a successful verification in a fresh build directory. D3 and the Hong Kong grid use the generator and stored specification. No product photographs or meshes are needed.
 
 ### Public reconstruction
 
