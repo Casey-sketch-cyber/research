@@ -1,7 +1,6 @@
-﻿"""Recover fixed, checksum-matched HK layouts and audit saved production diagnostics."""
+"""Recover fixed, checksum-matched HK layouts and audit saved production diagnostics."""
 
 from base64 import b64decode, b64encode
-
 from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 from importlib import import_module
@@ -65,6 +64,9 @@ def diagnostic(layout, reference):
         objective=obj,
         bound=bound,
         gap=raw_gap,
+        fci=layout["fci"],
+        burden=layout["tb"],
+        primary_upper=info["primary_upper_bound"],
         at_bound=abs(layout["fci"] - info.get("primary_upper_bound", -1)) < 1e-8
         and layout["tb"] == 0,
         shared=bool(info.get("shared_from_strategy")),
@@ -158,6 +160,35 @@ def collect(root, paths, digest):
                 )
             )
     pd.DataFrame(summary).to_csv(out / "production_quality.csv", index=False)
+    proof = (
+        df.groupby("strategy")
+        .agg(
+            n=("status", "size"),
+            primary_bound=("at_bound", "mean"),
+            optimal=("status", lambda z: (z == "OPTIMAL").mean()),
+        )
+        .reset_index()
+    )
+    proof.assign(config_hash=digest).to_csv(out / "proof.csv", index=False)
+    older = pd.read_csv("results/ablations/cases.csv")
+    older = older.loc[older.household.str.startswith("H5")].copy()
+    assert (older.structural_unreachable == ~older.validator_pass).all()
+    assert older.loc[older.structural_unreachable, "fci_validator"].eq(0).all()
+    assert older.groupby("unit_key").validator_pass.nunique().eq(1).all()
+    older["if_pass"] = older.fci_validator.where(older.validator_pass)
+    detail = (
+        older.groupby("strategy")
+        .agg(
+            n=("unit_key", "nunique"),
+            structural=("structural_unreachable", "sum"),
+            passed=("validator_pass", "sum"),
+            fci_incl_zeros=("fci_validator", "mean"),
+            fci_if_pass=("if_pass", "mean"),
+            tb_incl_zeros=("tb", "mean"),
+        )
+        .reset_index()
+    )
+    detail.assign(config_hash=digest).to_csv(out / "older_detail.csv", index=False)
     print("HK matched:", len(found), "production records:", len(df), "expert draw:", len(draw))
 
 

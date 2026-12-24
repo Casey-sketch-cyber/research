@@ -112,6 +112,10 @@ def solve(u, name, z=seed, mult=1, label="base", static=False):
                     cap=c["solver"]["time_limit_s"],
                     workers=a["num_workers"],
                     score=v["fci"],
+                    tb=v["tb"],
+                    at_bound=abs(v["fci"] - info.get("primary_upper_bound", -1)) < 1e-8
+                    and v["tb"] == 0,
+                    validated=v["pass"],
                     gap=None if obj is None or bound is None else abs(bound - obj) / max(1, abs(obj)),
                     config_hash=config_hash(c),
                     **{

@@ -365,10 +365,11 @@ def _run(config):
         "h strategy penalty n adequate",
     )
     save(
-        "proof",
+        "proof_partial",
         x.groupby("strategy")
         .agg(
             n=("status", "size"),
+            bound_recorded=("at_proved_bound", "count"),
             primary_bound=("at_proved_bound", "mean"),
             optimal=("status", lambda z: (z == "OPTIMAL").mean()),
         )
