@@ -29,7 +29,7 @@ MUTED = "#415568"
 GRID = "#D7DFE4"
 PALE = "#F0F4F6"
 BLUE = "#00649C"
-GOLD = "#C67600"
+GOLD = "#D68A00"
 GREEN = "#00765C"
 PURPLE = "#74518D"
 RED = "#9D3F31"
@@ -62,7 +62,9 @@ R = ROOT / "r1"
 def style() -> None:
     """Use the submission typeface and a metrically similar fallback for replay."""
     family = (
-        "Arial" if any(x.name == "Arial" for x in fm.fontManager.ttflist) else "Liberation Sans"
+        "Arial"
+        if any(x.name == "Arial" for x in fm.fontManager.ttflist)
+        else "Liberation Sans"
     )
     if not any(x.name == family for x in fm.fontManager.ttflist):
         family = "DejaVu Sans"
@@ -112,7 +114,9 @@ def save(fig, output: Path, number: str, dpi: int = 600, sizes: bool = True) -> 
             clipped.append(label.get_text())
     if clipped:
         raise ValueError(f"{number} extends beyond the page: {clipped[:8]}")
-    lo, hi = min(x.get_fontsize() for x in labels), max(x.get_fontsize() for x in labels)
+    lo, hi = min(x.get_fontsize() for x in labels), max(
+        x.get_fontsize() for x in labels
+    )
     assert 8 <= lo <= hi <= 12, (lo, hi)
     if sizes:
         assert 2.63 <= w / dpi <= 7.5 and h / dpi <= 8.75
@@ -123,7 +127,11 @@ def save(fig, output: Path, number: str, dpi: int = 600, sizes: bool = True) -> 
     assert tif.stat().st_size < 10_000_000
     fig.savefig(
         output / (number + ".pdf"),
-        metadata={"Creator": "Study display scripts", "CreationDate": None, "ModDate": None},
+        metadata={
+            "Creator": "Study display scripts",
+            "CreationDate": None,
+            "ModDate": None,
+        },
     )
     fig.set_dpi(150)
     fig.canvas.draw()
@@ -172,13 +180,13 @@ def handle(kind: str, label=None):
     )
 
 
-def key(fig, handles, y, ncol=None, spacing=1.5):
+def key(fig, handles, y, ncol=None, spacing=1.5, x=0.5):
     """Keep keys outside data panels."""
     return fig.legend(
         handles=handles,
         ncol=ncol or len(handles),
         loc="center",
-        bbox_to_anchor=(0.5, y),
+        bbox_to_anchor=(x, y),
         borderaxespad=0,
         handlelength=2.25,
         borderpad=0.0,
@@ -201,13 +209,17 @@ def label(fig, x, y, s, size=9.5, bold=True, align="left", color=INK):
 
 
 def line(fig, x0, x1, y, thickness=0.65, color=GRID):
-    fig.add_artist(Line2D([x0, x1], [y, y], lw=thickness, color=color, transform=fig.transFigure))
+    fig.add_artist(
+        Line2D([x0, x1], [y, y], lw=thickness, color=color, transform=fig.transFigure)
+    )
 
 
 def bin_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     """Reconstruct medians, quartiles and area bound endpoints in 2 m² bins."""
     folder = ROOT / "expA_f1"
-    x = pd.read_csv(folder / "solutions.csv", low_memory=False, float_precision="round_trip")
+    x = pd.read_csv(
+        folder / "solutions.csv", low_memory=False, float_precision="round_trip"
+    )
     assert len(x) == 31428 and x.validator_pass.all()
     x["pop"] = np.where(x.source == "D3", "D3", "real_plans")
     x["h"] = x.household.str[:2]
@@ -235,7 +247,10 @@ def bin_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     ].copy()
     published["h"] = published.household.str[:2]
     ver = published.merge(
-        ref, left_on=["reference_pooling", "h", "area_m2"], right_on=cols, validate="1:1"
+        ref,
+        left_on=["reference_pooling", "h", "area_m2"],
+        right_on=cols,
+        validate="1:1",
     )
     assert len(ver) == len(ref) == len(published)
     np.testing.assert_allclose(ver.fitted_fci_S0, ver.reference, rtol=0, atol=1e-7)
@@ -304,7 +319,7 @@ def panels(fig, titles: tuple[str, str]) -> None:
 def plot_series(ax, x, y, k, lw=1.1, ms=4.2):
     """Use concentric marker sizes to indicate coinciding strategies."""
     color, marker, ls = SYMBOLS[k]
-    face = "white" if k in ("S0", "S2_kit") else color
+    face = {"S0": "white", "S2_kit": "none"}.get(k, color)
     ax.plot(
         x,
         y,
@@ -325,17 +340,27 @@ def capacity(frame: pd.DataFrame, dispersion: bool = False):
     key(fig, [handle(k) for k in ["S0", "S1", "S2"]], 0.972, spacing=2.4)
     if dispersion:
         label(
-            fig, 0.50, 0.924, "Interquartile range of functional capacity (FCI)", 9, False, "center"
+            fig,
+            0.50,
+            0.924,
+            "Interquartile range of functional capacity (FCI)",
+            9,
+            False,
+            "center",
         )
     else:
+        label(fig, 0.104, 0.928, "Median FCI", 9, True)
         key(
             fig,
             [
-                Line2D([], [], c=INK, ls=(0, (4, 3)), lw=1.05, label="Static reference"),
+                Line2D(
+                    [], [], c=INK, ls=(0, (4, 3)), lw=1.05, label="Static reference"
+                ),
                 Line2D([], [], c=MUTED, ls=":", lw=1, label="FCI = 0.95"),
             ],
             0.928,
             spacing=2.2,
+            x=0.61,
         )
     line(fig, 0.014, 0.985, 0.9)
     panels(fig, ("Observed plans  (n = 2,109)", "Generated shells  (n = 510)"))
@@ -344,9 +369,11 @@ def capacity(frame: pd.DataFrame, dispersion: bool = False):
         header(fig, i, top, name)
         for j, pop in enumerate(["real_plans", "D3"]):
             obs = j == 0
-            ax = fig.add_axes([COLS[j], top - 0.162, WIDTH, 0.131])
+            ax = fig.add_axes([COLS[j], top - 0.155, WIDTH, 0.125])
             xlim, xticks = (
-                ((15.5, 50.0), [16, 24, 32, 40, 48]) if obs else ((7.5, 42.0), [8, 16, 24, 32, 40])
+                ((15.5, 50.0), [16, 24, 32, 40, 48])
+                if obs
+                else ((7.5, 42.0), [8, 16, 24, 32, 40])
             )
             g = frame[(frame["pop"] == pop) & (frame.h == h)].sort_values("mid")
             if dispersion:
@@ -366,7 +393,9 @@ def capacity(frame: pd.DataFrame, dispersion: bool = False):
                 ax.axhline(0.95, color=MUTED, ls=(0, (1.2, 1.5)), lw=0.85, zorder=1)
             for k, sz in zip(("S0", "S1", "S2"), (5.0, 3.5, 3.0)):
                 z = g[g.strategy == k]
-                plot_series(ax, z.mid, z["iqr" if dispersion else "median"], k, lw=1.0, ms=sz)
+                plot_series(
+                    ax, z.mid, z["iqr" if dispersion else "median"], k, lw=1.0, ms=sz
+                )
             if not dispersion:
                 q = g[g.strategy == "S0"]
                 ax.plot(q.mid, q.reference, color=INK, lw=0.9, ls=(0, (4, 3)), zorder=6)
@@ -380,9 +409,18 @@ def gain(frame: pd.DataFrame):
         fig,
         [
             Line2D(
-                [], [], color=BLUE, marker="o", mfc="white", ms=4.5, lw=1.1, label="Observed plans"
+                [],
+                [],
+                color=BLUE,
+                marker="o",
+                mfc="white",
+                ms=4.5,
+                lw=1.1,
+                label="Observed plans",
             ),
-            Line2D([], [], color=RED, marker="s", ms=3.4, lw=1.1, label="Generated shells"),
+            Line2D(
+                [], [], color=RED, marker="s", ms=3.4, lw=1.1, label="Generated shells"
+            ),
         ],
         0.973,
         spacing=2.6,
@@ -391,7 +429,9 @@ def gain(frame: pd.DataFrame):
         fig,
         [
             Line2D([], [], color=INK, ls=":", lw=1.15, label="Finite upper bound"),
-            Line2D([], [], color=INK, marker="^", ms=4.5, ls="", label="Unbounded above"),
+            Line2D(
+                [], [], color=INK, marker="^", ms=4.5, ls="", label="Unbounded above"
+            ),
             Line2D([], [], color="#787E82", marker="o", ms=4.5, ls="", label="n < 10"),
         ],
         0.929,
@@ -409,7 +449,7 @@ def gain(frame: pd.DataFrame):
         top = 0.828 - i * 0.2
         header(fig, i, top, name)
         for j, prefix in enumerate(["", "pct_"]):
-            ax = fig.add_axes([COLS[j], top - 0.162, WIDTH, 0.131])
+            ax = fig.add_axes([COLS[j], top - 0.155, WIDTH, 0.125])
             ticks = levels[i][j]
             y = ticks[-1]
             base(ax, (7, 51), [10, 20, 30, 40, 50], (-0.07 * y, 1.09 * y), ticks)
@@ -469,7 +509,8 @@ def hong_kong(out: Path):
     g.to_csv(out / "Fig7_bands.csv", index=False)
     fig = plt.figure(figsize=(5.2, 7.55))
     key(fig, [handle(k) for k in ("S0", "S1", "S2")], 0.976, spacing=2.25)
-    key(fig, [handle(k) for k in ("S2_kit", "kit")], 0.940, spacing=2.25)
+    label(fig, 0.03, 0.94, "A–C  Adequate units (%)", 8.45)
+    key(fig, [handle(k) for k in ("S2_kit", "kit")], 0.940, spacing=1.5, x=0.637)
     line(fig, 0.013, 0.985, 0.913)
     # Every strategy has 30 dwellings per nominal area. Marker shapes and
     # dash patterns are retained in the single-column grayscale proof.
@@ -536,7 +577,13 @@ def hong_kong(out: Path):
         c, m, _ = SYMBOLS[k]
         v = f.loc[arm]
         ax.text(
-            -0.84, i, txt, ha="left", va="center", transform=ax.get_yaxis_transform(), fontsize=8.5
+            -0.84,
+            i,
+            txt,
+            ha="left",
+            va="center",
+            transform=ax.get_yaxis_transform(),
+            fontsize=8.5,
         )
         if v.supported:
             ax.errorbar(
@@ -554,9 +601,15 @@ def hong_kong(out: Path):
             )
             val = f"{v.point:.2f}  [{v.lo:.2f}, {v.hi:.2f}]"
         else:
-            val = "No crossing at ≤20 m²"
+            val = "No crossing in 8–20 m²"
         ax.text(
-            1.05, i, val, ha="left", va="center", transform=ax.get_yaxis_transform(), fontsize=8.45
+            1.05,
+            i,
+            val,
+            ha="left",
+            va="center",
+            transform=ax.get_yaxis_transform(),
+            fontsize=8.45,
         )
     line(fig, 0.013, 0.985, 0.156)
     label(fig, 0.014, 0.129, "F", 10, True, color=BLUE)
@@ -605,8 +658,16 @@ def main(out: Path) -> None:
     ]:
         info = save(draw(), out, "Fig" + str(number))
         records.append(info)
-        print(info["figure"], info["width_px"], info["height_px"], info["bytes"], info["font"])
-    (out / "quantitative.json").write_text(json.dumps(records, indent=2) + "\n", encoding="utf8")
+        print(
+            info["figure"],
+            info["width_px"],
+            info["height_px"],
+            info["bytes"],
+            info["font"],
+        )
+    (out / "quantitative.json").write_text(
+        json.dumps(records, indent=2) + "\n", encoding="utf8"
+    )
 
 
 if __name__ == "__main__":
