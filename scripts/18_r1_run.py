@@ -12,7 +12,7 @@ import traceback
 from tqdm import tqdm
 from fea.io import prepare_cli, start_run, write_json
 from fea.geometry.unit import Unit
-from r1_production import solve, trial, seed
+from r1_production import solve, trial, seed, verify_storage_scale
 
 
 def run(args):
@@ -22,7 +22,9 @@ def run(args):
     mode = j["kind"]
     dest = root / "cache" / (str(j["id"]) + ".json")
     if dest.exists():
-        assert json.loads(dest.read_text())["job"] == j
+        existing = json.loads(dest.read_text())
+        assert existing["job"] == j
+        verify_storage_scale(j, existing["rows"])
         return
     d = json.loads(
         (
@@ -51,6 +53,7 @@ def run(args):
                 break
     else:
         _, rows, *_ = solve(u, name, j.get("z", seed), j.get("mult", 1), j.get("label", "base"))
+    verify_storage_scale(j, rows)
     write_json(dest, dict(job=j, rows=rows))
 
 

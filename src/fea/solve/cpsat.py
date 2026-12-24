@@ -43,6 +43,14 @@ def _integer_coefficients(values):
     return [v//divisor for v in coefficients], Fraction(denominator, divisor)
 
 
+def storage_scale(household, items):
+    """Keep the original tenths where exact and represent fractional demands exactly."""
+    amounts = [d.units for v in household.variants for ds in v.demand.values()
+               for d in ds if d.need == "storage"]
+    amounts.extend(item.storage_units for item in items.values() if item.storage_units)
+    return math.lcm(10, *(Fraction(str(x)).denominator for x in amounts))
+
+
 def relaxed_capacity_bound(instances, household):
     """Upper-bound FCI by removing geometry and day-wide state consistency."""
     tokens = {key: set(t for state in instance.item.states for t in state.serves) for key, instance in instances.items()}
@@ -98,6 +106,7 @@ class Model:
                              for name, poses in candidates.items()}
         self.model = m = cp_model.CpModel()
         self.instances, self.assignment, self.credit = {}, {}, {}
+        self.storage_scale = storage_scale(household, items)
         self.primary_terms, self.burden_terms, self.window_terms = [], [], []
         self.rect_cache = {}
         ny, nx = grid.labels.shape
@@ -238,8 +247,9 @@ class Model:
                     y = assign(identity, "storage", demand.id)
                     if y is None: continue
                     self.assignment[variant.name, slot.name, demand.id, 0, 0, identity] = y
-                    capacity.append(int(round(instance.item.storage_units*10))*y)
-                required = int(round(demand.units*10))
+                    amount = Fraction(str(instance.item.storage_units))*self.storage_scale
+                    capacity.append(int(amount)*y)
+                required = int(Fraction(str(demand.units))*self.storage_scale)
                 served = m.NewIntVar(0, required, demand.id+":capacity")
                 m.AddMinEquality(served, [required, sum(capacity)])
                 self.primary_terms.append((served, weight/required))

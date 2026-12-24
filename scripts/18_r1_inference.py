@@ -7,7 +7,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 from tqdm import tqdm
 from fea.io import prepare_cli, start_run
-from r1_production import seed, new, trial, schedule
+from r1_production import seed, new, trial, schedule, verify_storage_scale
 
 out = Path("results/r1")
 contrasts = {"form": ("S1", "S0"), "time": ("S2", "S1"), "total": ("S2", "S0")}
@@ -98,6 +98,7 @@ def check_rows(j, d):
     """Reject missing, duplicate, unvalidated or off-protocol comparisons."""
     if d["job"] != j or not d["rows"]:
         raise ValueError(f"Missing or misassigned trial {j['id']}")
+    verify_storage_scale(j, d["rows"])
     labels = ["A", "F1"] if j["household"][:2] in ("H3", "H4") else ["A"]
     strategies = ["S0"] if j["kind"] == "E" else ["S0", "S1", "S2"]
     expected = [(stage, s) for stage in labels for s in strategies]
@@ -339,6 +340,7 @@ def main(root):
                     **j,
                     **r,
                     "allocation_hash": j["config_hash"],
+                    "storage_scale": r.get("storage_scale", 10),
                     "final": r["stage"] == d["rows"][-1]["stage"],
                 }
             )
@@ -381,6 +383,7 @@ def infer(t):
     """Repeat all summaries from released scalar trial records."""
     assert t.validated.all() and not t.duplicated(["id", "stage", "strategy", "extra"]).any()
     assert t.id.nunique() == 7440 and t.allocation_hash.nunique() == 1
+    assert t.storage_scale.eq(20).sum() == 1200  # 200 C2 jobs × two stages × three strategies
     check_scalar_trials(
         t, pd.read_csv(out / "allocation.csv", float_precision="round_trip", low_memory=False)
     )

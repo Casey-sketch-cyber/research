@@ -10,7 +10,7 @@ from fea.households import parse_households
 from fea.furniture.candidates import generate_candidates
 from fea.furniture.library import library
 from fea.geometry.raster import rasterize
-from fea.solve.cpsat import solve_layout
+from fea.solve.cpsat import solve_layout, storage_scale
 from fea.validate import validate_layout
 
 share = import_module("06_revision").share
@@ -22,6 +22,21 @@ old, new, run = [
 ]
 seed = new["seed"]
 arms = run["production_settings"]
+
+
+def verify_storage_scale(job, rows):
+    """Do not admit old tenth-rounded trials for either fractional C2 condition."""
+    fractional = (
+        job["kind"] == "C"
+        and job["household"].startswith("H4")
+        and job.get("label") in ("storage0.5", "storage1.5")
+    )
+    expected = 20 if fractional else 10
+    if not rows or any(row.get("storage_scale", 10) != expected for row in rows):
+        raise ValueError(
+            f"Incompatible storage scale in job {job['id']}. Preserve this cache separately "
+            "and run the entire job again in a clean output directory."
+        )
 
 
 def settings(area):
@@ -72,6 +87,7 @@ def solve(u, name, z=seed, mult=1, label="base", static=False):
         c["raster"]["anchor_stride_m"] = a["anchor_stride_m"]
         h = schedule(c, name, label)
         grid, cand = prepare(u, c, h)
+        storage_ticks = storage_scale(h, library(c["furniture"]))
         layouts = {}
         prior = None
         for s in (["S0"] if static else ["S0", "S1", "S2"]):
@@ -109,6 +125,7 @@ def solve(u, name, z=seed, mult=1, label="base", static=False):
                     seed=z,
                     mult=mult,
                     scenario=label,
+                    storage_scale=storage_ticks,
                     cap=c["solver"]["time_limit_s"],
                     workers=a["num_workers"],
                     score=v["fci"],
