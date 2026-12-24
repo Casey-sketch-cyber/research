@@ -69,7 +69,8 @@ def sensitivity(x, cases, seed, digest):
                 diff = score - old.fciq.to_numpy()
                 assert np.max(abs(diff)) < 1e-8
                 assert np.array_equal(adequate, old.fciq.to_numpy() >= 0.95 - 1e-9)
-                original = golden.loc[(h, s)]
+                origin = "S2_catalogue_optimized" if s == "S2_kit" else s
+                original = golden.loc[(h, origin)]
                 assert abs(adequate.mean() - original.adequate_share) < 1e-9
                 if pd.isna(original.a_min):
                     assert ml["a_min_m2"] is None
