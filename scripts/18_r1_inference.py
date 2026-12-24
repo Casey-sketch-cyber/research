@@ -1,4 +1,4 @@
-﻿"""Summarize recomputed paired trials without modifying the production corpus."""
+"""Summarize recomputed paired trials without modifying the production corpus."""
 
 from pathlib import Path
 import json
@@ -14,10 +14,12 @@ contrasts = {"form": ("S1", "S0"), "time": ("S2", "S1"), "total": ("S2", "S0")}
 
 
 def save(name, rows):
+    """Keep tables attributable to the generating analysis configuration."""
     pd.DataFrame(rows).assign(config_hash=digest).to_csv(out / (name + ".csv"), index=False)
 
 
 def interval(v):
+    """Return equal-tail 95% sample limits."""
     return np.quantile(v, [0.025, 0.975])
 
 
@@ -56,7 +58,97 @@ def nested(full, sample, rng, B=2000):
     )
 
 
+def cluster_interval(full, sample, rng, B=2000):
+    """Add a seed deviation per occurrence after sampling intact sites or shapes."""
+    denom = np.zeros(B, dtype=int)
+    totals = np.zeros(B)
+    cells = {}
+    for source, block in full.groupby("source"):
+        key = "group_id" if source in ("D1", "D3") else "unit_key"
+        group = block.groupby(key).value.agg(["sum", "size"])
+        ix = rng.integers(len(group), size=(B, len(group)))
+        totals += group["sum"].to_numpy()[ix].sum(axis=1)
+        denom += group["size"].to_numpy()[ix].sum(axis=1)
+        for label, cell in block.groupby("cell"):
+            units = cell.groupby(key).size().reindex(group.index, fill_value=0).to_numpy()
+            cells[label] = units[ix].sum(axis=1)
+    assert np.array_equal(sum(cells.values()), denom)
+    sampling = totals / denom
+    for label, counts in cells.items():
+        z = sample.loc[sample.cell == label, ["r0", "r1", "r2"]].to_numpy()
+        assert len(z) > 0
+        err = ((z - z.mean(axis=1, keepdims=True)) * np.sqrt(1.5)).ravel()
+        offsets = np.r_[0, counts.cumsum()]
+        noise = rng.choice(err, size=int(offsets[-1]))
+        totals += np.diff(np.r_[0.0, noise.cumsum()][offsets])
+    combined = totals / denom
+    lo, hi = interval(combined)
+    a, b = interval(sampling)
+    mean = full.value.mean()
+    return dict(
+        cluster_lo=a,
+        cluster_hi=b,
+        cluster_seed_lo=lo,
+        cluster_seed_hi=hi,
+        cluster_seed_p=(1 + np.sum(abs(combined - mean) >= abs(mean))) / (B + 1),
+    )
+
+
+def check_rows(j, d):
+    """Reject missing, duplicate, unvalidated or off-protocol comparisons."""
+    if d["job"] != j or not d["rows"]:
+        raise ValueError(f"Missing or misassigned trial {j['id']}")
+    labels = ["A", "F1"] if j["household"][:2] in ("H3", "H4") else ["A"]
+    strategies = ["S0"] if j["kind"] == "E" else ["S0", "S1", "S2"]
+    expected = [(stage, s) for stage in labels for s in strategies]
+    size = len(expected)
+    assert not len(d["rows"]) % size
+    if j["kind"] != "E":
+        assert len(d["rows"]) == size
+    for i in range(0, len(d["rows"]), size):
+        block = d["rows"][i : i + size]
+        assert [(r["stage"], r["strategy"]) for r in block] == expected
+        assert len({r.get("extra", 0) for r in block}) == 1
+        for r in block:
+            assert r["unit_key"] == j["unit_key"] and r["household"] == j["household"]
+            assert r["seed"] == j.get("z", seed) and r["mult"] == j.get("mult", 1)
+            assert r["scenario"] == j.get("label", "base")
+            assert r["validated"] and -1e-9 <= r["score"] <= 1 + 1e-9
+            assert r["tb"] >= 0
+            objective, bound = r["objective"], r["bound"]
+            if objective is None or bound is None:
+                assert r["gap"] is None
+            else:
+                assert np.isclose(r["gap"], abs(bound - objective) / max(1, abs(objective)))
+            small = j["nia_m2"] + r.get("extra", 0) <= 20 + 1e-8
+            assert r["workers"] == (4 if small else 1)
+            assert r["cap"] == (120 if small else 30) * r["mult"]
+        final = [r["score"] for r in block if r["stage"] == labels[-1]]
+        assert np.all(np.diff(final) >= -1e-8)
+    if j["kind"] == "E":
+        points = iter(d["rows"][size - 1 :: size])
+
+        def test(value):
+            row = next(points)
+            assert row["extra"] == value
+            return row["score"] >= j["target"] - 1e-9
+
+        for upper in range(2, 21, 2):
+            if test(upper):
+                lower = upper - 2
+                while upper - lower > 0.25:
+                    x = (upper + lower) / 2
+                    if test(x):
+                        upper = x
+                    else:
+                        lower = x
+                break
+        assert next(points, None) is None
+
+
 def h2(t, full):
+    """Summarize production settings, seed spread, paired shifts and combined intervals."""
+    cluster_rng = np.random.default_rng(seed)
     rng = np.random.default_rng(seed)
     qual = []
     for (s, cap, m), g in t.groupby(["strategy", "cap", "mult"]):
@@ -68,6 +160,9 @@ def h2(t, full):
                 mult=m,
                 n=len(g),
                 optimal=g.status.eq("OPTIMAL").mean(),
+                primary_bound=g.at_bound.mean(),
+                workers=g.workers.unique().item(),
+                valid=g.validated.sum(),
                 gaps=len(gaps),
                 q25=gaps.quantile(0.25),
                 median=gaps.median(),
@@ -109,20 +204,55 @@ def h2(t, full):
             q["shift2"] = w[2, seed] - w[1, seed]
             q["sd"] = rep.std(axis=1, ddof=1)
             sds.extend(q.reset_index().assign(h=h[:2], contrast=label).to_dict("records"))
+            assert not q.isna().any().any()
+            assert set(q.cell) == set(g.cell)
+            values = g.assign(value=g[s] - g[b])
+            decision = nested(values, q, rng)
+            extra = cluster_interval(values, q, cluster_rng)
+            extra["cluster_gate"] = bool(
+                (extra["cluster_seed_lo"] > 0 or extra["cluster_seed_hi"] < 0)
+                and abs(decision["mean"])
+                > max(abs(decision["shift_lo"]), abs(decision["shift_hi"]))
+            )
+            shares = g.cell.value_counts(normalize=True)
+
+            def weighted(column):
+                return (q.groupby("cell")[column].mean() * shares).sum()
+
             decisions.append(
-                dict(pop=pop, h=h[:2], contrast=label, **nested(g.assign(value=g[s] - g[b]), q, rng))
+                dict(
+                    pop=pop,
+                    h=h[:2],
+                    contrast=label,
+                    seed_sd_mean=weighted("sd"),
+                    seed_sd_median=q.sd.median(),
+                    seed_sd_q95=q.sd.quantile(0.95),
+                    seed_vary=int((q.sd > 1e-10).sum()),
+                    mean_shift2=weighted("shift2"),
+                    **decision,
+                    **extra,
+                )
             )
     save("h2_seed", sds)
     save("h2_agreement", agreement)
-    save("h2", decisions)
+    final = pd.DataFrame(decisions)
+    p = final.loc[
+        (final["pop"] == "observed") & (final.contrast == "total"), "cluster_seed_p"
+    ].sort_values()
+    assert len(p) == 4
+    final.loc[p.index, "cluster_seed_holm"] = (p * np.arange(4, 0, -1)).cummax().clip(upper=1)
+    save("h2", final)
 
 
 def c2(t):
+    """Compare each changed schedule to the same units at the same settings."""
     rows = []
     a = t[(t.kind == "C") | ((t.kind == "H") & t.in_c.eq(True) & (t.seed == seed) & (t.mult == 1))]
     for (pop, h), g in a.groupby(["pop", "household"]):
         w = g.pivot(index="unit_key", columns=["scenario", "strategy"], values="score")
         x = w["base"]
+        assert len(x) == (80 if pop == "observed" else 20)
+        assert not x.isna().any().any()
         base = schedule(new, h, "base")
         for k, other in trial._variants(base):
             y = x if other == base else w[k]
@@ -139,6 +269,7 @@ def c2(t):
                     total=diff.mean(),
                     change=(diff - (x.S2 - x.S0)).mean(),
                     **{s + "_base": (x[s] >= 0.95).mean() for s in x},
+                    **{s + "_rate": (y[s] >= 0.95).mean() for s in x},
                     **{s + "_change": (y[s] >= 0.95).mean() - (x[s] >= 0.95).mean() for s in x},
                 )
             )
@@ -146,6 +277,7 @@ def c2(t):
 
 
 def e2(t):
+    """Use the first successful bracket and its upper endpoint, retaining failures."""
     import matplotlib.pyplot as plt
 
     matches = []
@@ -171,7 +303,23 @@ def e2(t):
             if len(z) >= 3 and min(z.curve.nunique(), z.extra.nunique()) > 1
             else np.nan
         )
-        summary.append(dict(h=h, n=len(g), matched=len(z), censored=len(g) - len(z), rho=rho))
+        delta = z.extra - z.curve
+        summary.append(
+            dict(
+                h=h,
+                n=len(g),
+                matched=len(z),
+                censored=len(g) - len(z),
+                rho=rho,
+                median_curve=z.curve.median(),
+                median_static=z.extra.median(),
+                median_signed=delta.median(),
+                mae=delta.abs().mean(),
+                median_abs=delta.abs().median(),
+                within_1m2=(delta.abs() <= 1).sum(),
+                within_2m2=(delta.abs() <= 2).sum(),
+            )
+        )
         ax.scatter(z.curve, z.extra, alpha=0.65)
         ax.scatter(
             g[g.censored].curve,
@@ -185,22 +333,47 @@ def e2(t):
         ax.legend()
     fig.tight_layout()
     fig.savefig(out / "e2.png", dpi=180)
+    plt.close(fig)
     save("e2", summary)
 
 
 def main(root):
+    """Verify the frozen allocation and all trial payloads before reduction."""
     rows = []
     jobs = json.loads((root / "jobs.json").read_text())
+    assert len(jobs) == len({j["id"] for j in jobs}) == 7440
+    frozen = pd.read_csv(out / "allocation.csv", float_precision="round_trip", low_memory=False)
+    pd.testing.assert_frame_equal(pd.DataFrame(jobs), frozen, check_dtype=False, check_exact=True)
     for j in tqdm(jobs):
         d = json.loads((root / "cache" / (str(j["id"]) + ".json")).read_text())
-        assert d["job"] == j
+        check_rows(j, d)
         for r in d["rows"]:
-            rows.append({**j, **r, "final": r["stage"] == d["rows"][-1]["stage"]})
+            rows.append(
+                {
+                    **j,
+                    **r,
+                    "allocation_hash": j["config_hash"],
+                    "final": r["stage"] == d["rows"][-1]["stage"],
+                }
+            )
     t = pd.DataFrame(rows)
-    t.to_csv(out / "trials2.csv", index=False)
+    t.to_csv(out / "trials2.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
+    infer(t)
+
+
+def infer(t):
+    """Repeat all summaries from released scalar trial records."""
+    assert t.validated.all() and not t.duplicated(["id", "stage", "strategy", "extra"]).any()
+    assert t.id.nunique() == 7440 and t.allocation_hash.nunique() == 1
     t = t[t.final].copy()
+    assert len(t[t.kind == "H"]) == 14400
+    assert len(t[t.kind == "C"]) == 7500
+    assert t[t.kind == "E"].id.nunique() == 120
+    recovered = pd.read_csv(out / "repair.csv").recovered.sum()
+    assert t[t.kind == "I"].unit_key.nunique() == recovered
+    assert len(t[t.kind == "I"]) == 12 * recovered
     full = (
-        pd.read_csv("results/expA_f1/solutions.csv", low_memory=False)
+        pd.read_csv("results/expA_f1/solutions.csv", low_memory=False, float_precision="round_trip")
         .pivot(
             index=["unit_key", "source", "nia_m2", "household"],
             columns="strategy",
@@ -208,20 +381,24 @@ def main(root):
         )
         .reset_index()
     )
+    groups = pd.read_csv("results/corpus/expA_sample.csv").set_index("unit_key").group_id
+    full["group_id"] = full.unit_key.map(groups)
+    assert full.group_id.notna().all()
     for a in (full, t):
         a["pop"] = np.where(a.unit_key.str.startswith("D3"), "generated", "observed")
     full["cell"] = (
         full.source
         + "_"
-        + pd.cut(full.nia_m2.round(6), [8, 20, 30, 40, 51], labels=[8, 20, 30, 40], right=False).astype(
-            str
-        )
+        + pd.cut(
+            full.nia_m2.round(6), [8, 20, 30, 40, 51], labels=[8, 20, 30, 40], right=False
+        ).astype(str)
     )
     h2(t[t.kind == "H"], full)
     c2(t)
     e2(t[t.kind == "E"])
     e = pd.read_csv(out / "exclusion.csv")
     i = t[t.kind == "I"]
+    assert len(e) == 12 and e.selected.nunique() == 1
     e["recovered"] = len(i.unit_key.unique())
     e["additional_adequate"] = [
         len(i[(i.household.str[:2] == r.h) & (i.strategy == r.strategy) & (i.score >= 0.95)])
@@ -234,7 +411,15 @@ def main(root):
 if __name__ == "__main__":
     p = prepare_cli(__doc__)
     p.add_argument("root", type=Path)
+    p.add_argument(
+        "--summaries-only", action="store_true", help="Read the scalar table in results/r1"
+    )
     a = p.parse_args()
     _, digest, _ = start_run(a, "18_inference")
     if not a.dry_run:
-        main(a.root)
+        if a.summaries_only:
+            infer(
+                pd.read_csv(out / "trials2.csv.gz", float_precision="round_trip", low_memory=False)
+            )
+        else:
+            main(a.root)
