@@ -44,9 +44,16 @@ def repair(u):
     )
 
 
-def main(root, digest, archive=False):
-    screen = pd.read_csv(out / ("rescreen_archive.csv" if archive else "rescreen.csv"))
-    if archive:
+def main(root, digest, archive=False, public=False):
+    """Prepare the allocation from either the recorded or verified public masks."""
+    if public:
+        screen = pd.read_csv(root / "verified_public.csv")
+        expected = pd.read_csv(out / "raster_checks.csv")
+        columns = ["unit_key", "source", "matched", "reason", "raster_sha256", "config_hash"]
+        pd.testing.assert_frame_equal(screen[columns], expected[columns])
+    else:
+        screen = pd.read_csv(out / ("rescreen_archive.csv" if archive else "rescreen.csv"))
+    if archive or public:
         assert screen.matched.all() and len(screen) == 2742
     keys = set(screen[screen.matched].unit_key)
     x = pd.read_csv("results/expA_f1/analysis_p1/paired_equivalent_area.csv")
@@ -120,10 +127,19 @@ def main(root, digest, archive=False):
             write_json(root / "repaired" / path, v.to_dict())
             for h in households:
                 add(u.unit_key, h, v.interior.area, "I")
-    pd.DataFrame(rows).to_csv(out / "repair.csv", index=False)
+    destination = root if public else out
+    pd.DataFrame(rows).to_csv(destination / "repair.csv", index=False)
     for i, j in enumerate(jobs):
         j.update(id=i, config_hash=digest)
-    pd.DataFrame(jobs).to_csv(out / "allocation.csv", index=False)
+    if public:
+        # Numeric CSV values are round-tripped before job IDs are accepted.
+        reference = pd.read_csv(
+            out / "allocation.csv", float_precision="round_trip", low_memory=False
+        )
+        pd.testing.assert_frame_equal(
+            pd.DataFrame(jobs), reference, check_dtype=False, check_exact=True
+        )
+    pd.DataFrame(jobs).to_csv(destination / "allocation.csv", index=False)
     write_json(root / "jobs.json", jobs)
     print(pd.DataFrame(jobs).groupby(["kind", "workers"]).size())
 
@@ -131,10 +147,14 @@ def main(root, digest, archive=False):
 if __name__ == "__main__":
     p = prepare_cli(__doc__)
     p.add_argument("root", type=Path)
-    p.add_argument(
+    source = p.add_mutually_exclusive_group()
+    source.add_argument(
+        "--public", action="store_true", help="Use a public rebuild verified by 18_r1_inputs"
+    )
+    source.add_argument(
         "--archive", action="store_true", help="Use independently verified original geometry"
     )
     a = p.parse_args()
     _, digest, _ = start_run(a, "18_sample")
     if not a.dry_run:
-        main(a.root, digest, a.archive)
+        main(a.root, digest, a.archive, a.public)
