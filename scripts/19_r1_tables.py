@@ -528,9 +528,9 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
     for q in cohort[cohort.rule.isin(["window", "dimensions"])].itertuples():
         rows.append(
             [
-                "Window and dimensions" if q.rule == "window" else "Dimensions only",
-                "Within band" if q.adjusted else "All",
-                q.outcome.replace("S0_sleep", "S0 sleep"),
+                "Dimensions and window" if q.rule == "window" else "Dimensions only",
+                "Within area bands" if q.adjusted else "All",
+                q.outcome.replace("S0_sleep", "S0, full night credit"),
                 int(q.n_ge2),
                 int(q.n_lt2),
                 f(q.ge2, 4),
@@ -542,16 +542,16 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
         [
             "Criterion",
             "Comparison",
-            "Outcome",
-            "≥2, n",
-            "<2, n",
+            "Couple outcome",
+            "Dwellings, ≥2 bedspaces",
+            "Dwellings, <2 bedspaces",
             "Mean, ≥2",
             "Mean, <2",
-            "Difference [95% interval]",
+            "Difference [95% CI]",
         ],
         [":---"] * 3 + ["---:"] * 4 + [":---"],
         rows,
-        "Bedroom",
+        "SK",
     )
     print("Written", len(list(out.glob("*.md"))), "tables to", out)
 

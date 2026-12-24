@@ -158,3 +158,18 @@ python scripts/18_r1_inference.py . --summaries-only
 ```
 
 The weights replay requires the public per-demand rows in `m2_slots.csv.gz`, not original layouts. The experimental replay requires `trials2.csv.gz`, the frozen solutions, the sample group identifiers and the exclusion and repair tables. The older short-cap trials and aggregate weight bounds document earlier sensitivity checks. They do not contribute to the revised decisions. Original trace extraction with `18_r1_archive.py` requires the historical caches and is distinct from the released scalar replay.
+
+### Additional checks and display sources
+
+```sh
+python scripts/19_r1_criterion.py
+python scripts/19_r1_perturb.py "$BUILD" --cores 8
+python scripts/19_r1_summaries.py
+python scripts/19_r1_tables.py
+```
+
+The criterion calculation can start directly with the released `bedroom_dimensions.csv` and `night_credit.csv`. To extract the room measurements again, add `--source "$BUILD/data/raw/resplan/ResPlan.zip"`. The script checks the version digest and uses the existing limited geometry loader. It preserves only component dimensions, compactness, distance to a window and opaque study keys. The night flags are the two original H3 validator credits. Extraction with `--archive` requires the original cache. All 873 retained D2 units have at least one bedroom component, so the no-label sensitivity reuses the same estimates and draws. Each outcome uses the same sampled groups within a comparison.
+
+The perturbation check takes `sample_placements.json.gz` from the release and the verified public geometry from the public reconstruction. It evaluates 96 unmodified controls and records each injected change, target code, rejection, exceptions and additional flags. The public-geometry replay and archive-geometry replay gave the same individual results. A rejection for a different reason alone does not count as a detection. These tests do not represent expert or resident ratings.
+
+The display reductions use the per-unit and per-demand results plus the registered bootstrap and Firth tables. The manuscript and supplementary tables are emitted separately as UTF-8 Markdown in `results/r1/tables`. A pre-replication audit may omit the last column of Table 7 with `--omit-trials`. A full rebuild includes that column.
