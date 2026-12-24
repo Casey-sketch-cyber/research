@@ -34,3 +34,9 @@ All 31,428 final production records matched the saved validator scores, burden, 
 - [Corpus](../results/r1/match_corpus.csv), [selected units](../results/r1/match_sample.csv), [screen membership](../results/r1/match_screen.csv), [analysis membership](../results/r1/match_production.csv) and [Hong Kong geometry](../results/r1/match_hk.csv).
 - [First public rescreen](../results/r1/rescreen.csv), [archive and mask comparison](../results/r1/archive_geometry.csv), [counts](../results/r1/archive_counts.csv), [mask digests](../results/r1/raster_checks.csv), [entrance perturbation](../results/r1/repair.csv) and [allocation](../results/r1/allocation.csv).
 - [Production diagnostics](../results/r1/production_quality.csv), [fixed-assignment checks](../results/r1/m2_verified.csv) and [quality-weight replay](../results/r1/m2_agreement.csv).
+
+## Shared generated geometries
+
+The main sample comprises 30 templates at 17 values of NIA. The Hong Kong grid takes the same templates at 13 consecutive integer areas, 8–20 m². Eleven sizes recur in both designs. The 330 shared units retain their identifiers. At 17 and 19 m² the scenario adds 60 units. The union contains 570 distinct generated geometries. The 390 model units are analyzed separately and must not be added to the 2,619-dwelling denominator or treated as an independent replication.
+
+An additional reconstruction from the common generator and D1 opening summaries matched all main raster digests and the scenario identifiers, template attributes, areas and empty screens. The regenerated JSON objects also agreed with the saved inputs for all 510 main and 390 scenario records. See [membership by size](../results/r1/grid_overlap.csv) and [unit-level membership](../results/r1/generated_grids.csv). The compact replay repeats generation without the private inputs.

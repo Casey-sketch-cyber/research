@@ -88,6 +88,22 @@ class Index:
     def corpus(self):
         p = self.table
         self.section("Study populations and geometry")
+        grid = read("grid_overlap")
+        self.row(
+            "Generated geometries",
+            f"main={grid.primary_D3.sum()}, Hong Kong={grid.hk_grid.sum()}, common={grid.shared.sum()}",
+            int(grid.unique_units.sum()),
+            "grid_overlap",
+            "N2",
+        )
+        p(
+            "N2",
+            "grid_overlap",
+            "area_m2",
+            "unique_units",
+            "primary_D3 hk_grid shared",
+            prefix="Generated area",
+        )
         for f in ["corpus", "sample", "screen", "production", "hk"]:
             p("N2", "match_" + f, "source", "frozen", "matched rate", prefix=f)
         p(

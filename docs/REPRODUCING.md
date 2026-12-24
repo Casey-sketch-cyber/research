@@ -153,6 +153,7 @@ Run from a writable copy of the release. Set `BUILD` to a writable absolute path
 ```sh
 export PYTHONPATH="$PWD/src:$PWD/scripts:$PWD/tests"
 export MPLBACKEND=Agg
+python scripts/20_r1_geometry.py --geometry "$BUILD/generated" --cores 4
 python scripts/20_r1_reference.py --out "$BUILD/reference" --verify-against results/expA_f1/analysis_p1
 python scripts/17_r1_stats.py
 python scripts/17_r1_mutate.py
@@ -161,7 +162,7 @@ python scripts/18_r1_weights.py . --summaries-only
 python scripts/18_r1_inference.py . --summaries-only
 ```
 
-The weights replay requires the public per-demand rows in `m2_slots.csv.gz`, not original layouts. The experimental replay requires `trials2.csv.gz`, the frozen solutions, the sample group identifiers and the exclusion and repair tables. The older short-cap trials and aggregate weight bounds document earlier sensitivity checks. They do not contribute to the revised decisions. Original trace extraction with `18_r1_archive.py` requires the historical caches and is distinct from the released scalar replay.
+The shell command regenerates the 570 distinct generated geometries in a new folder. It reads the D1 opening medians and the template settings, verifies all 510 D3 raster digests and compares the 390 Hong Kong cases with their roster. The two grids share 330 cases. The weights replay requires the public per-demand rows in `m2_slots.csv.gz`, not original layouts. The experimental replay requires `trials2.csv.gz`, the frozen solutions, the sample group identifiers and the exclusion and repair tables. The older short-cap trials and aggregate weight bounds document earlier sensitivity checks. They do not contribute to the revised decisions. Original trace extraction with `18_r1_archive.py` requires the historical caches and is distinct from the released scalar replay.
 
 ### Additional checks and display sources
 

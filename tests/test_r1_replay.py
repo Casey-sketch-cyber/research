@@ -183,3 +183,23 @@ def test_evidence_index_separates_historical_and_repeated_analyses():
     assert "m2_ranges.csv" in text and "crossings_precision.csv" in text
     assert "entrance_recovery.csv" not in text
     assert "uncertainty.csv" not in text and "weight_bounds.csv" not in text
+
+
+def test_generated_grids_share_eleven_areas_and_reject_raster_changes():
+    geometry = import_module("20_r1_geometry")
+    generated = pd.read_csv("results/r1/generated_grids.csv")
+    main = pd.read_csv("results/corpus/expA_sample.csv").query("source == 'D3'")
+    hk = pd.read_csv("results/scenario_hk/frozen_shells.csv")
+    masks = pd.read_csv("results/r1/raster_checks.csv").query("source == 'D3'")
+    programs = ["primary_D3", "hk_grid", "shared"]
+    x = generated.drop(columns=programs)
+    checked = geometry.check_membership(x, main, hk, masks)
+    pd.testing.assert_frame_equal(checked[programs], generated[programs])
+    assert len(checked) == 570 and checked.shared.sum() == 330
+    assert checked[checked.shared].area_m2.nunique() == 11
+    assert set(checked[~checked.primary_D3].area_m2) == {17, 19}
+    assert checked.groupby("area_m2")["shape"].nunique().eq(30).all()
+    masks = masks.copy()
+    masks.loc[masks.index[0], "raster_sha256"] = "different"
+    with pytest.raises(AssertionError):
+        geometry.check_membership(x, main, hk, masks)

@@ -1,6 +1,6 @@
 # Data dictionary
 
-All paths below are relative to `results/`. CSV files have headers. A missing numerical estimate is left empty. Flags and counts distinguish missing support, unavailable solver bounds, structural failures and measured zero effects.
+Table paths below are relative to `results/`. The D1 door and window summary used by the generated-shell code is at `reports/schemas/D1_opening_dimensions.json` from the archive root. CSV files have headers. A missing numerical estimate is left empty. Flags and counts distinguish missing support, unavailable solver bounds, structural failures and measured zero effects.
 
 ## Keys, comparisons and units
 
@@ -43,6 +43,10 @@ The `display/` subfolder contains the estimates used in tables and figures. `sit
 In `display/model_performance.csv`, each row summarizes a model, target, test population and household. The linear and tree predictions use double precision. The MLP and GraphSAGE predictions were originally emitted as single precision. Inference times are recorded measurements. A constant series has no rank correlation and a constant target has no coefficient of determination. The ROC area uses the 0.95 adequacy criterion for the two FCI targets. `display/training_transfer.csv` recomputes paired contrasts and their bootstrap intervals from the 990 training, transfer and Hong Kong kit comparisons.
 
 H2 records contain multiple seeds at the production cap, paired cap shifts, combined intervals and the decision flag. C2 records use each rerun's own matched control. E2 retains unsuccessful searches through the 20 m² limit. I2 keeps the full screening denominator even after the entrance repair. The reported analyses are conditional on the stated schedules and furniture catalogue.
+
+## Generated geometry
+
+The 510 main shells and the 390-unit Hong Kong grid use the same 30 templates. Eleven areas are common to the two grids, giving 330 shared units. The models add two sizes at 17 and 19 m². `r1/generated_grids.csv` contains one row per distinct geometry. Its flags identify each grid and their intersection. `r1/grid_overlap.csv` summarizes membership by size. Join each generated JSON record by replacing the colon in its study key with an underscore. The full replay checks each main grid raster against the frozen digest and each scenario record against `scenario_hk/frozen_shells.csv`. Keep the two analyses separate.
 
 ## Reading the timed records
 

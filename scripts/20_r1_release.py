@@ -37,6 +37,7 @@ INPUTS = """
     expA_f1/sample.csv expA_f1/original_config_snapshot.json expA_f1/config_snapshot.json expA_f1/run.json
     expA_f1/analysis/layout_selection.csv expA_f1/analysis/layout_audit.csv
     corpus/counts.csv corpus/exclusion_reasons.csv corpus/expA_sample.csv corpus/sample_units.json
+    scenario_hk/frozen_shells.csv
     furniture/abo_dimension_check.csv furniture/abo_type_statistics.csv
     expC/metrics.csv expC/predictions.csv expC/splits.csv
     expK/candidate_kits.json expK/active_shell_sets.csv
@@ -51,11 +52,11 @@ INPUTS = """
 """.split()
 SCALARS = """bands overlap selection exclusion older crossings agreement effects curves bootstrap
     burden weights mutations crossings_precision m2 m2_agreement m2_ranges bedroom_cohort
-    bedroom_convergence""".split()
+    bedroom_convergence generated_grids grid_overlap""".split()
 TIMED = "h2_quality h2_seed h2_agreement h2 c2 e2_pairs e2 i2".split()
 CODE = """06_revision 12_make_figures 17_r1_stats 17_r1_trials 17_r1_mutate 18_r1_hk 18_r1_weights
-    18_r1_inference 18_r1_precision 19_r1_summaries 19_r1_criterion 19_r1_supplement 19_r1_tables
-    19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_reference 20_r1_support 21_r1_timed r1_production r1_release_run""".split()
+    18_r1_inputs 18_r1_inference 18_r1_precision 19_r1_summaries 19_r1_criterion 19_r1_supplement 19_r1_tables
+    19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_geometry 20_r1_reference 20_r1_support 21_r1_timed r1_production r1_release_run""".split()
 
 
 def select(path, columns):
@@ -138,6 +139,8 @@ def release(out: Path, interim: bool = False) -> None:
         add(f"tests/test_{name}.py", "program")
     for name in INPUTS:
         add(R / name, "input")
+    # The D3 shell generator uses the measured opening dimensions from D1.
+    add("reports/schemas/D1_opening_dimensions.json", "input")
     for p in sorted((R / "expA_f1/analysis/layouts/showcase").glob("*.json")):
         add(p, "input")
     for name, columns in RULES.items():

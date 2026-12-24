@@ -180,6 +180,7 @@ def run(args):
 
     script("20_r1_reference", "--out", "results/expA_f1/analysis_p1")
     if not args.quick:
+        script("20_r1_geometry", "--geometry", out / "generated", "--cores", args.cores)
         script("17_r1_stats")
         script("17_r1_mutate")
         script("18_r1_precision", "--cores", args.cores)
@@ -218,6 +219,10 @@ def run(args):
         verified_views=len(views),
         generated_files={},
     )
+    if not args.quick:
+        geometries = sorted((out / "generated").glob("*.json"))
+        assert len(geometries) == 570
+        record["generated_geometries"] = {p.name: sha(p) for p in geometries}
     for name in ["tables", "figures", "supporting"]:
         for p in sorted((out / name).glob("*")):
             if p.suffix in (".md", ".tif", ".csv", ".pdf"):
