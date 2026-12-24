@@ -91,3 +91,70 @@ report, command file or commit. Use a neutral, nonpersonal Git author and
 committer identity with an address such as `research-automation@example.invalid`.
 Do not guess a GitHub noreply address: it can associate the commit with an
 unrelated account. Existing upstream history is not rewritten.
+
+## Revision replay
+
+Two independent routes are available. For numerical summaries start with the released scalar results. For a new search use a separate working directory for source conversion and keep the release checkout intact. The [reconstruction audit](../reports/R1_REBUILD.md) distinguishes public and historical inputs. Sampling and inference are specified in [the analysis plan](../reports/R1_ANALYSIS_PLAN.md) and [subsequent amendments](../reports/R1_DEVIATIONS.md).
+
+### Environment and input archives
+
+The revision used Python 3.12.10 on Windows for public conversion and Python 3.12.3 on x86-64 Linux for the timed experiments. Both environments used OR-Tools 9.15.6755, Shapely 2.2.0, NumPy 2.2.6, SciPy 1.15.3 and pandas 3.1.2. Conversion used PyArrow 26.0.1. Figures used Matplotlib 3.11.2. Use an isolated environment with the project dependencies and set `PYTHONPATH` to the checkout's `src` and `scripts` directories. The production environment recorded previously is distinct. Set the temporary, cache and plotting directories to writable locations in your working area. Limit OpenBLAS, MKL, OMP and numexpr to one thread per process for these runs.
+
+| Study source | Provider | Archive SHA-256 |
+| --- | --- | --- |
+| D1 | [Swiss Dwellings 3.0.0](https://doi.org/10.5281/zenodo.7788422) | `382e528fae3220b7747f4e6bc7d79261fee1b5d4d7902f18c548c0e6f22ef80a` |
+| D2 | [ResPlan](https://github.com/m-agour/ResPlan) | `f718de8865e51bbe93b49b584798e3c536ed6b4b8a5d32f01b56812f389aeb46` |
+
+Obtain each archive from the provider under its terms. Use the supplied download command or supply the archives at `data/raw/swiss_dwellings/swiss-dwellings-v3.0.0.zip` and `data/raw/resplan/ResPlan.zip`. The second method needs only the verification step. Never deserialize a substitute file. D3 and the Hong Kong grid use the generator and stored specification. No product photographs or meshes are needed.
+
+### Public reconstruction
+
+Let `ROOT` be the absolute checkout directory and `BUILD` a new absolute directory with copies of the same `config`, `scripts` and `src` trees. In a POSIX shell, beginning at the repository root, run the following commands after setting `BUILD`. Use the equivalent working directories on Windows.
+
+```sh
+ROOT="$PWD"
+mkdir -p "$BUILD"
+cp -R config scripts src "$BUILD/"
+cd "$BUILD"
+export PYTHONPATH="$BUILD/src:$BUILD/scripts"
+python scripts/01_download.py --datasets D1 D2
+python scripts/01_download.py --verify-only --datasets D1 D2
+python scripts/02_inspect_schemas.py --datasets D1
+python scripts/02_inspect_schemas.py --datasets D2
+python scripts/03_build_corpus.py
+cd "$ROOT"
+export PYTHONPATH="$ROOT/src:$ROOT/scripts"
+python scripts/18_r1_verify.py "$BUILD" corpus
+python scripts/18_r1_verify.py "$BUILD" hk
+python scripts/18_r1_inputs.py "$BUILD" --cores 10
+python scripts/18_r1_sample.py "$BUILD" --public
+```
+
+The staged conversion supports `--source-only D1`, `--source-only D2` and `--source-only D3` followed by a full invocation. An interrupted source can be resumed with the same command if configuration and reader signatures are unchanged. The working directory matters because `03_build_corpus.py` writes a new corpus manifest. Never run that step over frozen results. The two verification calls write comparison ledgers only under `results/r1`. The public-input check compares the fresh parquet records with the frozen mask digests. The last command reruns the entrance sensitivity, validates the exact allocation against `results/r1/allocation.csv` and places the verified and repaired inputs and `jobs.json` under `BUILD`. No original private archive is required for this route.
+
+For the original audit only, the archived parquet subset was exported as one JSON object per line with its normalized geometry and manifest columns. `python scripts/18_r1_reconcile.py "$FORMAL" "$BUILD" "$ARCHIVE" --cores 10` compared it with both the original and regenerated records. The archive route used `python scripts/18_r1_sample.py "$FORMAL" --archive`. The public digest ledger was made with `python scripts/18_r1_inputs.py "$FORMAL" --record --cores 10`. Do not use the recording switch when verifying a fresh conversion.
+
+### Timed searches and diagnostics
+
+On the revision host a 32-physical-core, 64-logical-CPU Intel Xeon Gold 6226R ran the CPU searches at reduced scheduling priority. No GPU was used. The driver runs at most 16 simultaneous four-worker small-dwelling jobs, then at most 64 one-worker jobs. Set a smaller core count on smaller hosts. Search limits are wall-clock limits, so a new run can differ even with the same seeds. Use a new build directory for an independent run. An interrupted run in the same directory reuses only completed jobs with matching identifiers and parameters.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+nice -n 12 python scripts/18_r1_run.py "$BUILD" --cores 64 --workers 4 1 --kinds HCEI
+python scripts/18_r1_inference.py "$BUILD"
+```
+
+There are 4,800 H2 jobs, 2,500 changed-schedule C2 jobs, 120 scaling searches and 20 recovered-unit jobs. A job may contain multiple strategies, the original and corrected passes and multiple area increments. H2 uses 240 dwellings × 4 households × 5 seed–budget settings. The C2 baseline is the matching H2 run for 100 dwellings, and unchanged schedule cells reuse that run. The scaling search takes the successful end of the first tested bracket to within 0.25 m², with unsuccessful cases censored at +20 m². The public table retains original and final phases, all tested areas and per-search diagnostics. `final` distinguishes the phase retained for statistical summaries.
+
+### Repeat analyses without solving
+
+Run from a writable copy of the release. Keep the numeric input tables intact. These commands recompute the original descriptive and curve analyses, the Firth crossings with cluster intervals, the fixed-layout quality sensitivity, and the trial summaries. Set `MPLBACKEND=Agg` for unattended plotting.
+
+```sh
+python scripts/17_r1_stats.py
+python scripts/18_r1_precision.py --cores 4
+python scripts/18_r1_weights.py . --summaries-only
+python scripts/18_r1_inference.py . --summaries-only
+```
+
+The weights replay requires the public per-demand rows in `m2_slots.csv.gz`, not original layouts. The experimental replay requires `trials2.csv.gz`, the frozen solutions, the sample group identifiers and the exclusion and repair tables. The older short-cap trials and aggregate weight bounds document earlier sensitivity checks. They do not contribute to the revised decisions. Original trace extraction with `18_r1_archive.py` requires the historical caches and is distinct from the released scalar replay.

@@ -1,13 +1,36 @@
-# Isolated S1 rendering
+# Input reconstruction and allocation replay
 
-Extract S1_dataset.zip into an empty directory and run python 17_r1_display.py --config . --out rebuilt. Byte comparisons passed against the working build, including TIFF pixels. Inputs are derived tables, so this checks rendering only.
+## Scope
 
-    Fig1.tif 21f641026ab548052a42bd14220177170dd08fd9c05351a777a667489a032225
-    Fig3.tif 30de07ca4dbb4b70937f0423ff6278c9821bde79bb60880fd06c49badf80c97d
-    Fig4.tif c541f036f803dedaa0d034fad25cee2c46f84f2452e96afe049df570c33599f9
-    Fig5.tif c856432e05fe6bc4d39003cd470649420b8f505372d76b054222752a8046d95f
-    Fig6.tif 2d8334928047f079b78efb68efd1ddf7588a7ba787d094d32d6c67f10cd781a2
-    Table3.csv f40d0cd2bb80cfbf41dfc51f9b394cd7586d59cf1f72ead80c66f54228fddb91
-    Table3.md c6c7f0a5b43768f1dbe599e97bf8448aafaac8c71897e0500c14145b71355599
-    Table4.csv 67e9fabf7bb855692aa99481c868b1a3ac41b15eb20f23b79a0c85069f6582c5
-    Table4.md 0ec364d191fc2b5ec9e64d5fcc467231fe0134ac3457c60dd7218e685d2492d6
+This comparison starts with public D1 and D2 archives and with generated D3 geometry. The original processed geometry and solution cache provide a separate audit trail. They do not enter the numerator for public conversion agreement. The accepted configuration has SHA-256 `a358ba5619fc368359be0e05928c7114df40e06dd29c27a41f8ba1488ae71474`. See [the replay commands](../docs/REPRODUCING.md#revision-replay) and the [analysis protocol](R1_DEVIATIONS.md).
+
+## Public conversion
+
+The conversion ran in an isolated working tree using Python 3.12.10, Shapely 2.2.0 and PyArrow 26.0.1. Each source passed the file checksum check before conversion. The previously completed D2 and generated caches were reused. The D1 converter resumed a partially written cache and completed the source. The full pipeline then reran eligibility, deduplication and sampling.
+
+| Source | Unique input keys | Before deduplication, eligible | Unique eligible | Selected | All compared fields agree, entire corpus | All compared fields agree, selected |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| D1, Swiss Dwellings | 46,830 | 3,533 | 2,327 | 1,348 | 46,824 (99.9872%) | 1,347 |
+| D2, ResPlan | 17,000 | 892 | 884 | 884 | 17,000 (100%) | 884 |
+| D3, generated | 510 | 510 | 510 | 510 | 510 (100%) | 510 |
+| Combined | 64,340 | 4,935 | 3,721 | 2,742 | 64,334 (99.9907%) | 2,741 |
+
+Keys, source and group, room count, inclusion and exclusion reasons matched in all three sources. We compared net internal area and furnishable area at an absolute tolerance of 0.000001 m². The comparison uses the geometry fingerprint where the original manifest provides one, covering 3,533 D1, 892 D2 and 510 D3 records. Blank fingerprints do not constitute an independent geometry check. Four Swiss records differed in net area and two others in polygon fingerprint. All four area discrepancies and one fingerprint discrepancy were outside the screened sample. Selection stayed the same. The selected fingerprint difference was D1:8a2591cd49ffa1bc0051. It passed the empty-plan screen and was not drawn for the timed experiments. The source of the conversion differences was not resolved.
+
+The first public reconversion screened only the 2,741 complete manifest matches. Every repeated verdict matched. Three checks then addressed the remaining uncertainty.
+
+1. All 2,742 archived selected records agreed with the frozen identifiers, metadata, areas and geometry fingerprints and repeated their original verdict and reachable share. The five nonsampled discrepancies were also reconciled to the archive. The formal allocation used these verified originals.
+2. The two conversions gave identical grid origins, resolutions, cell labels, walls, openings, entrance extensions, kitchen masks and unordered service-target masks for every selected plan. The comparison was repeated using a published SHA-256 digest of the encoded layers. All 2,742 public masks and screens matched, including the unit with a different polygon fingerprint. This checks the inputs at the study resolution. It cannot establish equivalence of all continuous boundaries or finer grids.
+3. The public rebuild alone reproduced the 123 entrance tests, five recoveries and the full 7,440-job allocation. Its JSON job list was byte-identical to the one issued for the formal runs on the same OS. SHA-256 was `1b07e467f33925d9835d1da359f948dc51ed593fdc83c74624518165ff31c0f9`. Across operating systems compare parsed records, because line endings may differ. Task identifiers for the last 20 jobs follow the original corpus ordering.
+
+The 2,619 retained dwellings comprised 1,236 Swiss plans, 873 ResPlan plans and 510 generated shells. All retained IDs matched the released solution table with four households and three strategies each. Of 2,109 observed plans, 18 were below 20 m², with a minimum of 16.7496 m². A separate grid of 390 Hong Kong model units matched on identity, area, shape attributes and screen. The grid consists of 30 templates and 13 areas. These observations are generated scenarios.
+
+## Archived solutions and component checks
+
+All 31,428 final production records matched the saved validator scores, burden, status and configuration and code identifiers. Search diagnostics refer to the last solution-bearing raw search even when the retained layout differs. All 5,070 Hong Kong layouts were matched by original file digest or the source digest for a rescored layout. The repeated evaluation recovered the original FCI, TB and quality score for every case. Each of the 13 schedule–strategy groups contains 390 units. The quality sensitivity uses those original assignments only. The released slot table independently reproduced all 1,469 strategy-by-weight summaries, 13 equal-weight checks and 39 range rows exactly. Earlier trial replacements are excluded.
+
+## Evidence
+
+- [Corpus](../results/r1/match_corpus.csv), [selected units](../results/r1/match_sample.csv), [screen membership](../results/r1/match_screen.csv), [analysis membership](../results/r1/match_production.csv) and [Hong Kong geometry](../results/r1/match_hk.csv).
+- [First public rescreen](../results/r1/rescreen.csv), [archive and mask comparison](../results/r1/archive_geometry.csv), [counts](../results/r1/archive_counts.csv), [mask digests](../results/r1/raster_checks.csv), [entrance perturbation](../results/r1/repair.csv) and [allocation](../results/r1/allocation.csv).
+- [Production diagnostics](../results/r1/production_quality.csv), [fixed-assignment checks](../results/r1/m2_verified.csv) and [quality-weight replay](../results/r1/m2_agreement.csv).
