@@ -51,6 +51,11 @@ def main(root, digest, archive=False, public=False):
         expected = pd.read_csv(out / "raster_checks.csv")
         columns = ["unit_key", "source", "matched", "reason", "raster_sha256", "config_hash"]
         pd.testing.assert_frame_equal(screen[columns], expected[columns])
+        # I2 job identifiers follow the historical corpus order. The digest
+        # manifest, by contrast, is sorted by unit key for portable comparison.
+        key_order = pd.read_csv(out / "rescreen_archive.csv").unit_key
+        assert key_order.is_unique and set(key_order) == set(screen.unit_key)
+        screen = screen.set_index("unit_key").loc[key_order].reset_index()
     else:
         screen = pd.read_csv(out / ("rescreen_archive.csv" if archive else "rescreen.csv"))
     if archive or public:

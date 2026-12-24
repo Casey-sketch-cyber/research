@@ -15,7 +15,8 @@ dims = import_module("18_r1_hk").dims
 out = Path("results/r1")
 
 
-def main(root, seed, digest):
+def main(root, seed, digest, summaries_only=False):
+    """Reduce either the published slots or the original validator traces."""
     cases = pd.concat(
         [
             pd.read_csv("results/g3_review/hong_kong/cases.csv"),
@@ -23,17 +24,21 @@ def main(root, seed, digest):
         ]
     )
     keys = ["unit_key", "household", "strategy"]
-    x = pd.DataFrame(
-        [
-            r
-            for f in tqdm(sorted((root / "logs/hk2").glob("*.json")))
-            for r in json.loads(f.read_text())
-        ]
-    )
+    if summaries_only:
+        x = pd.read_csv(out / "m2_slots.csv.gz", float_precision="round_trip", low_memory=False)
+    else:
+        x = pd.DataFrame(
+            [
+                r
+                for f in tqdm(sorted((root / "logs/hk2").glob("*.json")))
+                for r in json.loads(f.read_text())
+            ]
+        )
     assert set(map(tuple, x[keys].values)) == set(map(tuple, cases[keys].values))
     assert not x.duplicated(keys + ["variant", "slot", "demand"]).any()
     assert x[keys].drop_duplicates().shape[0] == len(cases) == 5070
-    x.to_csv(out / "m2_slots.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
+    if not summaries_only:
+        x.to_csv(out / "m2_slots.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
     sensitivity(x, cases, seed, digest)
 
 
@@ -130,7 +135,10 @@ def sensitivity(x, cases, seed, digest):
 if __name__ == "__main__":
     p = prepare_cli(__doc__)
     p.add_argument("root", type=Path)
+    p.add_argument(
+        "--summaries-only", action="store_true", help="Use the published per-demand table"
+    )
     a = p.parse_args()
     c, digest, _ = start_run(a, "18_weights")
     if not a.dry_run:
-        main(a.root, c["seed"], digest)
+        main(a.root, c["seed"], digest, a.summaries_only)
