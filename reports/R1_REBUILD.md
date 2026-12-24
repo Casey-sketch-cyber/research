@@ -6,7 +6,7 @@ This comparison starts with public D1 and D2 archives and with generated D3 geom
 
 ## Public conversion
 
-The conversion ran in an isolated working tree using Python 3.12.10, Shapely 2.2.0 and PyArrow 26.0.1. Each source passed the file checksum check before conversion. The previously completed D2 and generated caches were reused. The D1 converter resumed a partially written cache and completed the source. The full pipeline then reran eligibility, deduplication and sampling.
+The first conversion ran in an isolated Windows working tree using Python 3.12.10, Shapely 2.2.0 and PyArrow 26.0.1. Each source passed the file checksum check. That run reused completed D2 and generated caches and resumed D1. It then reran eligibility, deduplication and sampling. The table gives the comparison with the frozen manifest on Windows.
 
 | Source | Unique input keys | Before deduplication, eligible | Unique eligible | Selected | All compared fields agree, entire corpus | All compared fields agree, selected |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -15,7 +15,7 @@ The conversion ran in an isolated working tree using Python 3.12.10, Shapely 2.2
 | D3, generated | 510 | 510 | 510 | 510 | 510 (100%) | 510 |
 | Combined | 64,340 | 4,935 | 3,721 | 2,742 | 64,334 (99.9907%) | 2,741 |
 
-Keys, source and group, room count, inclusion and exclusion reasons matched in all three sources. We compared net internal area and furnishable area at an absolute tolerance of 0.000001 m². The comparison uses the geometry fingerprint where the original manifest provides one, covering 3,533 D1, 892 D2 and 510 D3 records. Blank fingerprints do not constitute an independent geometry check. Four Swiss records differed in net area and two others in polygon fingerprint. All four area discrepancies and one fingerprint discrepancy were outside the screened sample. Selection stayed the same. The selected fingerprint difference was D1:8a2591cd49ffa1bc0051. It passed the empty-plan screen and was not drawn for the timed experiments. The source of the conversion differences was not resolved.
+Keys, source and group, room count, inclusion and exclusion reasons matched in all three sources. We compared net internal area and furnishable area at an absolute tolerance of 0.000001 m². The comparison uses the geometry fingerprint where the original manifest provides one, covering 3,533 D1, 892 D2 and 510 D3 records. Blank fingerprints do not constitute an independent geometry check. Four Swiss records differed in net area and two others in polygon fingerprint. All four area discrepancies and one fingerprint discrepancy were outside the screened sample. Selection stayed the same. The selected fingerprint difference was D1:8a2591cd49ffa1bc0051. It passed the empty-plan screen and was not drawn for the timed experiments. All four affected areas belonged to units already excluded, one for an entrance failing to touch known spaces and three above the area limit. The differences were 5.0642, 3.2982, 0.0033 and 0.0033 m². The two fingerprint discrepancies had area differences below 0.000001 m².
 
 The first public reconversion screened only the 2,741 complete manifest matches. Every repeated verdict matched. Three checks then addressed the remaining uncertainty.
 
@@ -24,6 +24,12 @@ The first public reconversion screened only the 2,741 complete manifest matches.
 3. The public rebuild alone reproduced the 123 entrance tests, five recoveries and the full 7,440-job allocation. Its JSON job list was byte-identical to the one issued for the formal runs on the same OS. SHA-256 was `1b07e467f33925d9835d1da359f948dc51ed593fdc83c74624518165ff31c0f9`. Across operating systems compare parsed records, because line endings may differ. Task identifiers for the last 20 jobs follow the original corpus ordering.
 
 The 2,619 retained dwellings comprised 1,236 Swiss plans, 873 ResPlan plans and 510 generated shells. All retained IDs matched the released solution table with four households and three strategies each. Of 2,109 observed plans, 18 were below 20 m², with a minimum of 16.7496 m². A separate grid of 390 Hong Kong model units matched on identity, area, shape attributes and screen. The grid consists of 30 templates and 13 areas. These observations are generated scenarios.
+
+## Fresh build from the distributed source
+
+A second Windows run started with a clean output directory, the distributed code and configurations, and the two original ZIP archives. No extracted records, converted geometries, prepared plans or prior conversion caches were present. Both source files passed the checksum check. Repeating schema inspection, full conversion and sampling reproduced the comparison above, including all six discrepancies. The two D1 inspection summaries matched the archived descriptive fields and opening measurements exactly. The metadata record the historical configuration (`bf971820…`) and the revision configuration (`a358ba56…`) separately.
+
+The next steps used the frozen identifiers and released audit tables as references. All five comparison tables, 2,741 exact-match rescreens, 576 control and defect checks, 123 entrance records and 7,440 allocation records agreed field by field with the first run. The 2,742 selected plans passed the raster check and the job list again matched the digest above. This exercise reproduces the inputs to the timed runs. It does not require new stochastic searches to return identical layouts.
 
 ## Archived solutions and component checks
 
