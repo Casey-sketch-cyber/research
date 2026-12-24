@@ -41,9 +41,7 @@ def test_replay_rejects_mutations_or_paths_outside_root(tmp_path, monkeypatch):
     data.write_bytes(b"n\n6\n")
     manifest = root / "FILE_CHECKSUMS.csv"
     original = (
-        "path,role,bytes,sha256\nvalues.csv,input,4,"
-        + pack.digest(data.read_bytes())
-        + "\n"
+        "path,role,bytes,sha256\nvalues.csv,input,4," + pack.digest(data.read_bytes()) + "\n"
     )
     manifest.write_text(original, encoding="utf8")
     assert len(replay.inventory()) == 1
@@ -52,9 +50,7 @@ def test_replay_rejects_mutations_or_paths_outside_root(tmp_path, monkeypatch):
         replay.inventory()
     outside = tmp_path / "values.csv"
     outside.write_bytes(b"n\n6\n")
-    manifest.write_text(
-        original.replace("values.csv", "../values.csv"), encoding="utf8"
-    )
+    manifest.write_text(original.replace("values.csv", "../values.csv"), encoding="utf8")
     with pytest.raises(ValueError, match="changed"):
         replay.inventory()
 
@@ -80,9 +76,7 @@ def test_model_denominators_and_undefined_correlations():
     assert (data.n_bound_violations <= data.n_bound_only).all()
     cond = data.target.eq("saving_m2")
     assert data.loc[cond, "roc_auc"].isna().all()
-    single = data[
-        cond & data.household.str.startswith("H1") & data.test_set.eq("D1_test")
-    ]
+    single = data[cond & data.household.str.startswith("H1") & data.test_set.eq("D1_test")]
     assert len(single) == 4 and single.n_bound_only.eq(17).all()
     assert single.r2.isna().all() and single.spearman.isna().all()
 
@@ -94,3 +88,71 @@ def test_benchmark_deficit_uses_full_and_conditional_denominators():
     assert matched[4] == "0.0000"
     assert missed[4] == "0.0619"
     assert all_pairs[4] == f"{float(missed[4])*missed[1]/all_pairs[1]:.4f}"
+
+
+def test_site_cap_and_unequal_allocation_rebuild(tmp_path):
+    support.selection_checks(tmp_path)
+    sites = pd.read_csv(tmp_path / "site_cap.csv").set_index("site_size")
+    assert sites.loc["one_to_five", "unselected"] == 0
+    assert sites.loc["six_or_more", "selected"] == 5 * sites.loc["six_or_more", "sites"]
+    assert (sites.eligible.sum(), sites.selected.sum()) == (2327, 1348)
+    cells = pd.read_csv(tmp_path / "sample_allocation.csv")
+    assert len(cells) == 11
+    assert not cells.duplicated(["source", "band"]).any()
+    groups = cells.groupby("pop")
+    assert groups.full.sum().to_dict() == {"observed": 2109, "generated": 510}
+    assert groups.h2.sum().to_dict() == {"observed": 200, "generated": 40}
+    assert groups.c2.sum().to_dict() == {"observed": 80, "generated": 20}
+    np.testing.assert_allclose(groups.population_weight.sum(), 1)
+    np.testing.assert_allclose(cells.population_weight, cells.full / groups.full.transform("sum"))
+
+
+def test_display_preserves_direction_and_nonzero_counts():
+    plates = import_module("21_r1_timed")
+    assert plates.fmt(np.nan) == "—"
+    assert plates.fmt(-0.000038).startswith("−")
+    assert float(plates.fmt(-0.000038).replace("−", "-")) == pytest.approx(-0.000038)
+    assert plates.fmt(-1e-15) == "0.0000"
+    assert plates.pc(0) == "0.0%" and plates.pc(1) == "100.0%"
+    assert plates.pc(0.0003) == "<0.1%" and plates.pc(0.9997) == ">99.9%"
+    with pytest.raises(AssertionError):
+        plates.pc(1.1)
+
+
+def test_scaling_uses_successful_endpoint_and_keeps_failures(monkeypatch):
+    inference = import_module("18_r1_inference")
+    data = []
+    for key, index, path in [
+        ("A", 1.5, [(2, 1), (1, 0), (1.5, 1), (1.25, 0)]),
+        ("B", 7.5, [(2, 0), (4, 0), (6, 0), (8, 1), (7, 0), (7.5, 1), (7.25, 0)]),
+        (
+            "C",
+            10,
+            [(k, int(k == 20)) for k in range(2, 21, 2)] + [(19, 0), (19.5, 0), (19.75, 0)],
+        ),
+        ("D", 5, [(k, 0) for k in range(2, 21, 2)]),
+    ]:
+        for extra, succeeds in path:
+            data.append(
+                dict(
+                    household="H3",
+                    unit_key=key,
+                    index=index,
+                    target=1,
+                    score=succeeds,
+                    extra=extra,
+                )
+            )
+    captured = {}
+    monkeypatch.setattr(
+        inference, "save", lambda name, rows: captured.update({name: pd.DataFrame(rows)})
+    )
+    inference.e2(pd.DataFrame(data))
+    pairs = captured["e2_pairs"].set_index("unit_key")
+    assert pairs.loc["A", "extra"] == 1.5 and pairs.loc["B", "extra"] == 7.5
+    assert pairs.loc["C", "extra"] == 20 and not pairs.loc["C", "censored"]
+    assert np.isnan(pairs.loc["D", "extra"]) and pairs.loc["D", "censored"]
+    res = captured["e2"].iloc[0]
+    assert (res.n, res.matched, res.censored) == (4, 3, 1)
+    assert res.rho == pytest.approx(1) and res.mae == pytest.approx(10 / 3)
+    assert res.within_2m2 == 2 and res.median_curve == 7.5

@@ -92,7 +92,8 @@ def test_reject_misaligned_incomplete_or_invalid_search_logs():
         gap=0.25,
     )
     d = dict(
-        job=j, rows=[dict(r, stage=s, strategy=k) for s in ["A", "F1"] for k in ["S0", "S1", "S2"]]
+        job=j,
+        rows=[dict(r, stage=s, strategy=k) for s in ["A", "F1"] for k in ["S0", "S1", "S2"]],
     )
     inference.check_rows(j, d)
     for key, value in [
@@ -163,3 +164,79 @@ def test_released_tables_are_complete_and_separate_denominators():
     assert hk.filter(like="max_abs").max().max() < 1e-8
     assert len(pd.read_csv(root / "crossings_precision.csv")) == 468
     assert len(pd.read_csv(root / "allocation.csv")) == 7440
+
+
+def test_population_weighting_and_signed_shift_threshold():
+    full = pd.DataFrame(dict(cell=["a"] * 9 + ["b"], value=0.03))
+    sample = pd.DataFrame(dict(cell=["a", "b"], r0=0.03, r1=0.03, r2=0.03, shift4=[0.01, 0.12]))
+    # Balanced sampling must not turn this into a 0.065 shift.
+    answer = inference.nested(full, sample, np.random.default_rng(3), B=200)
+    assert answer["shift"] == pytest.approx(0.021)
+    assert answer["interpret"]
+    # Even a wholly negative shift can be too large in magnitude.
+    sample["shift4"] = [-0.04, -0.01]
+    answer = inference.nested(full, sample, np.random.default_rng(3), B=200)
+    assert answer["shift"] == pytest.approx(-0.037)
+    assert not answer["interpret"] and answer["lo"] > 0
+    full["value"] = [0.01, -0.01] * 5
+    sample["shift4"] = 0.0
+    answer = inference.nested(full, sample, np.random.default_rng(3), B=200)
+    assert not answer["interpret"] and answer["lo"] < 0 < answer["hi"]
+
+
+def test_scalar_replay_detects_mislabelled_stages_and_allocation():
+    allocation = pd.DataFrame(
+        [
+            dict(
+                unit_key="k",
+                household="H4",
+                kind="H",
+                workers=1,
+                id=0,
+                z=inference.seed,
+                mult=1,
+                in_c=True,
+                nia_m2=29.5,
+                config_hash="assigned",
+            )
+        ]
+    )
+    base = allocation.iloc[0].to_dict()
+    trial = pd.DataFrame(
+        [
+            dict(
+                base,
+                seed=inference.seed,
+                scenario="base",
+                validated=True,
+                score=0.75,
+                cap=30,
+                tb=0,
+                gap=np.nan,
+                bound=np.nan,
+                objective=np.nan,
+                allocation_hash="assigned",
+                config_hash="run",
+                extra=np.nan,
+                stage=stage,
+                strategy=strategy,
+                final=stage == "F1",
+            )
+            for stage in ["A", "F1"]
+            for strategy in ["S0", "S1", "S2"]
+        ]
+    )
+    inference.check_scalar_trials(trial, allocation)
+    for col, value in [
+        ("in_c", False),
+        ("nia_m2", 29),
+        ("final", False),
+        ("allocation_hash", "other"),
+        ("extra", 0),
+    ]:
+        changed = trial.copy()
+        changed.loc[5, col] = value
+        with pytest.raises(AssertionError):
+            inference.check_scalar_trials(changed, allocation)
+    with pytest.raises(AssertionError):
+        inference.check_scalar_trials(trial.iloc[:-1], allocation)

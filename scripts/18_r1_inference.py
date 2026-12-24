@@ -247,7 +247,9 @@ def h2(t, full):
 def c2(t):
     """Compare each changed schedule to the same units at the same settings."""
     rows = []
-    a = t[(t.kind == "C") | ((t.kind == "H") & t.in_c.eq(True) & (t.seed == seed) & (t.mult == 1))]
+    a = t[
+        (t.kind == "C") | ((t.kind == "H") & t.in_c.eq(True) & (t.seed == seed) & (t.mult == 1))
+    ]
     for (pop, h), g in a.groupby(["pop", "household"]):
         w = g.pivot(index="unit_key", columns=["scenario", "strategy"], values="score")
         x = w["base"]
@@ -278,8 +280,7 @@ def c2(t):
 
 def e2(t):
     """Use the first successful bracket and its upper endpoint, retaining failures."""
-    import matplotlib.pyplot as plt
-
+    # Figure S8 is drawn by 21_r1_timed.py using a separate no-match strip.
     matches = []
     summary = []
     for (h, k), g in t.groupby(["household", "unit_key"]):
@@ -295,8 +296,7 @@ def e2(t):
             )
         )
     save("e2_pairs", matches)
-    fig, axs = plt.subplots(1, 2, figsize=(9, 4), sharex=True, sharey=True)
-    for ax, (h, g) in zip(axs, pd.DataFrame(matches).groupby("h")):
+    for h, g in pd.DataFrame(matches).groupby("h"):
         z = g.dropna()
         rho = (
             spearmanr(z.curve, z.extra).statistic
@@ -320,20 +320,6 @@ def e2(t):
                 within_2m2=(delta.abs() <= 2).sum(),
             )
         )
-        ax.scatter(z.curve, z.extra, alpha=0.65)
-        ax.scatter(
-            g[g.censored].curve,
-            [20] * g.censored.sum(),
-            marker="^",
-            color="darkorange",
-            label="Censored at 20",
-        )
-        ax.plot([0, 20], [0, 20], "--", color="grey")
-        ax.set(title=h, xlabel="Curve index (m²)", ylabel="Static matched increment (m²)")
-        ax.legend()
-    fig.tight_layout()
-    fig.savefig(out / "e2.png", dpi=180)
-    plt.close(fig)
     save("e2", summary)
 
 
@@ -361,10 +347,43 @@ def main(root):
     infer(t)
 
 
+def check_scalar_trials(t, allocation):
+    """Verify each released row against the allocation and the complete solve sequence."""
+    assert allocation.id.is_unique and set(t.id) == set(allocation.id)
+    assigned = allocation.set_index("id").loc[t.id].reset_index()
+    assigned["mult"] = assigned.mult.fillna(1)
+    assigned = assigned.rename(columns={"config_hash": "allocation_hash"}).drop(columns="workers")
+    pd.testing.assert_frame_equal(
+        t[list(assigned)].reset_index(drop=True), assigned, check_dtype=False, check_exact=True
+    )
+    expected_stage = np.where(t.household.str[:2].isin(["H3", "H4"]), "F1", "A")
+    assert t.final.eq(t.stage.eq(expected_stage)).all()
+    assert t.extra.notna().eq(t.kind.eq("E")).all()
+    assert t.config_hash.notna().all()
+    # Convert blanks back to the fields that were absent in the JSON records.
+    jobs = {
+        row["id"]: {k: v for k, v in row.items() if pd.notna(v)}
+        for row in allocation.to_dict("records")
+    }
+    by_job = {k: [] for k in jobs}
+    for row in t.to_dict("records"):
+        if row["kind"] != "E":
+            del row["extra"]
+        for k in ["objective", "bound", "gap"]:
+            if pd.isna(row[k]):
+                row[k] = None
+        by_job[row["id"]].append(row)
+    for k, j in jobs.items():
+        check_rows(j, {"job": j, "rows": by_job[k]})
+
+
 def infer(t):
     """Repeat all summaries from released scalar trial records."""
     assert t.validated.all() and not t.duplicated(["id", "stage", "strategy", "extra"]).any()
     assert t.id.nunique() == 7440 and t.allocation_hash.nunique() == 1
+    check_scalar_trials(
+        t, pd.read_csv(out / "allocation.csv", float_precision="round_trip", low_memory=False)
+    )
     t = t[t.final].copy()
     assert len(t[t.kind == "H"]) == 14400
     assert len(t[t.kind == "C"]) == 7500
@@ -373,7 +392,9 @@ def infer(t):
     assert t[t.kind == "I"].unit_key.nunique() == recovered
     assert len(t[t.kind == "I"]) == 12 * recovered
     full = (
-        pd.read_csv("results/expA_f1/solutions.csv", low_memory=False, float_precision="round_trip")
+        pd.read_csv(
+            "results/expA_f1/solutions.csv", low_memory=False, float_precision="round_trip"
+        )
         .pivot(
             index=["unit_key", "source", "nia_m2", "household"],
             columns="strategy",
@@ -419,7 +440,9 @@ if __name__ == "__main__":
     if not a.dry_run:
         if a.summaries_only:
             infer(
-                pd.read_csv(out / "trials2.csv.gz", float_precision="round_trip", low_memory=False)
+                pd.read_csv(
+                    out / "trials2.csv.gz", float_precision="round_trip", low_memory=False
+                )
             )
         else:
             main(a.root)

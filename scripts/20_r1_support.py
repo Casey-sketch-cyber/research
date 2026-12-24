@@ -377,9 +377,86 @@ def scenarios():
     return table + [total]
 
 
+def selection_checks(folder):
+    """Replicate the site limit, screening denominators and timed stratum weights."""
+    raw = pd.read_csv(
+        R / "corpus/corpus_units.csv",
+        usecols=["include", "in_expA_sample", "group_id", "source", "unit_key"],
+    )
+    keep = raw.loc[raw.include].copy()
+    selected = keep[keep.in_expA_sample]
+    count = (
+        keep.loc[keep.source.eq("D1")]
+        .groupby("group_id")
+        .in_expA_sample.agg(["size", "sum"])
+    )
+    assert count["sum"].eq(count["size"].clip(upper=5)).all()
+    count["site_size"] = np.where(count["size"] <= 5, "one_to_five", "six_or_more")
+    distribution = (
+        count.groupby("site_size")
+        .agg(
+            sites=("size", "size"),
+            eligible=("size", "sum"),
+            selected=("sum", "sum"),
+            largest_site=("size", "max"),
+        )
+        .reset_index()
+    )
+    distribution["unselected"] = distribution.eligible - distribution.selected
+    distribution.to_csv(folder / "site_cap.csv", index=False)
+    frame = pd.read_csv(R / "r1/raster_checks.csv")
+    archive = pd.read_csv(R / "r1/rescreen_archive.csv")
+    cross = frame.merge(
+        archive, on=["unit_key", "source", "reason", "matched"], validate="1:1"
+    )
+    assert (
+        len(selected) == len(frame) == len(archive) == len(cross) == 2742
+        and cross.matched.all()
+    )
+    assert set(cross.unit_key) == set(selected.unit_key)
+    sample = pd.read_csv(R / "expA_f1/sample.csv")
+    assert len(sample) == 2619 and set(sample.unit_key) == set(
+        cross.loc[cross.reason.eq("evaluable"), "unit_key"]
+    )
+    jobs = pd.read_csv(R / "r1/allocation.csv", low_memory=False)
+    assert jobs.id.nunique() == len(jobs) == 7440
+    h = jobs[jobs.kind.eq("H") & jobs.mult.eq(4)]
+    assert len(h) == 960 and h.unit_key.nunique() == 240
+    for col in ["band", "workers", "in_c"]:
+        assert h.groupby("unit_key")[col].nunique().eq(1).all()
+    cohort = h.drop_duplicates("unit_key").set_index("unit_key")
+    assert cohort.in_c.sum() == 100
+    assert set(cohort[cohort.in_c.eq(True)].index) == set(
+        jobs.loc[jobs.kind.eq("C"), "unit_key"]
+    )
+    sample["band"] = pd.cut(
+        sample.nia_m2.round(6), [8, 20, 30, 40, 51], labels=[8, 20, 30, 40], right=False
+    ).astype(int)
+    sample["pop"] = np.where(sample.source.eq("D3"), "generated", "observed")
+    sample["replicated"] = sample.unit_key.isin(cohort.index)
+    sample["schedule"] = sample.unit_key.isin(cohort[cohort.in_c.eq(True)].index)
+    sample["short_stride"] = sample.nia_m2.le(20 + 1e-8)
+    a = sample[sample.replicated].set_index("unit_key").loc[cohort.index]
+    assert (
+        a.band.eq(cohort.band).all() and a.short_stride.eq(cohort.workers.eq(4)).all()
+    )
+    assert set(sample.unit_key).issuperset(cohort.index)
+    cells = (
+        sample.groupby(["pop", "source", "band"])
+        .agg(
+            full=("unit_key", "size"), h2=("replicated", "sum"), c2=("schedule", "sum")
+        )
+        .reset_index()
+    )
+    cells["population_weight"] = cells.full / cells.groupby("pop").full.transform("sum")
+    assert (cells.c2 > 0).all() and (cells.h2 >= cells.c2).all()
+    cells.to_csv(folder / "sample_allocation.csv", index=False)
+
+
 def run(out: Path):
     out.mkdir(exist_ok=True, parents=True)
     result = R / "r1/display"
+    selection_checks(result)
     tables = {
         "S1_table": library(),
         "S2_table": search(),

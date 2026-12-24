@@ -45,7 +45,7 @@ INPUTS = """
     g3_review_k3/paired_cases.csv g3_review_k3/paired_effects.csv g3_review_k3/training_best.csv
     r1/allocation.csv r1/repair.csv r1/production_diagnostics.csv.gz r1/m2_slots.csv.gz
     r1/bedroom_dimensions.csv r1/night_credit.csv r1/match_corpus.csv r1/match_sample.csv
-    r1/match_screen.csv r1/match_production.csv r1/match_hk.csv r1/archive_counts.csv r1/rescreen.csv
+    r1/match_screen.csv r1/match_production.csv r1/match_hk.csv r1/archive_counts.csv r1/rescreen.csv r1/rescreen_archive.csv r1/archive_geometry.csv r1/raster_checks.csv
     r1/expert_full.csv r1/sample_mutations.csv r1/sample_mutations_summary.csv r1/sample_placements.json.gz
     r1/production_quality.csv r1/older_detail.csv
 """.split()
@@ -55,7 +55,7 @@ SCALARS = """bands overlap selection exclusion older crossings agreement effects
 TIMED = "h2_quality h2_seed h2_agreement h2 c2 e2_pairs e2 i2".split()
 CODE = """06_revision 12_make_figures 17_r1_stats 17_r1_trials 17_r1_mutate 18_r1_hk 18_r1_weights
     18_r1_inference 18_r1_precision 19_r1_summaries 19_r1_criterion 19_r1_supplement 19_r1_tables
-    19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_reference 20_r1_support r1_production r1_release_run""".split()
+    19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_reference 20_r1_support 21_r1_timed r1_production r1_release_run""".split()
 
 
 def select(path, columns):

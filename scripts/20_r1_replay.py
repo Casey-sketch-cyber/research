@@ -47,7 +47,13 @@ def compare_tables(directory, rows, quick):
         if r["role"] != "recompute" or (
             quick
             and Path(r["path"]).name
-            not in {"training_transfer.csv", "model_performance.csv"}
+            not in {
+                "training_transfer.csv",
+                "model_performance.csv",
+                "sample_allocation.csv",
+                "site_cap.csv",
+                "entrance_recovery.csv",
+            }
         ):
             continue
         path = r["path"]
@@ -156,6 +162,9 @@ def run(args):
     aux = [] if metadata["timed_trials"] else ["--omit-trials"]
     script("19_r1_tables", "--out", out / "tables", *aux)
     script("20_r1_support", "--out", out / "tables")
+    if metadata["timed_trials"]:
+        optional = [] if args.no_plots else ["--art", out / "supporting"]
+        script("21_r1_timed", "--out", out / "tables", *optional)
     if not args.no_plots:
         script("19_r1_display", "--out", out / "figures")
         script("19_r1_diagrams", "--out", out / "figures", "--select", "12")
