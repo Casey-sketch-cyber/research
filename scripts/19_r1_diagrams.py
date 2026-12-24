@@ -564,7 +564,7 @@ def showcase(sets, show):
     return p.fig
 
 
-def main(out):
+def main(out, select="123"):
     d.style()
     plt.rcParams.update({"hatch.linewidth": 0.45})
     out.mkdir(exist_ok=True, parents=True)
@@ -578,6 +578,8 @@ def main(out):
         ],
         1,
     ):
+        if str(n) not in select:
+            continue
         a = d.save(draw(), out, f"Fig{n}", dpi=540 if n == 3 else 600)
         print(a["figure"], a["min_pt"], a["max_pt"], a["bytes"])
         info.append(a)
@@ -589,7 +591,8 @@ def main(out):
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--select", default="123")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if not args.dry_run:
-        main(args.out)
+        main(args.out, args.select)

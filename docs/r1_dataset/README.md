@@ -1,0 +1,27 @@
+# S1 Dataset | Furniture, schedules and dwelling area
+
+The analysis unit is a dwelling crossed with a household schedule and a furniture strategy. The 31,428 accepted records give 10,476 complete within-dwelling comparisons across 2,619 dwellings. A day type or a time slot is part of a layout record.
+
+## Rebuild the quantitative results
+
+Extract the complete ZIP into a new directory. Use a Python 3.12 environment. From the extracted directory, run the following commands. Package installation needs access to a Python package index or a local wheel collection. The analysis itself runs offline on a CPU. The tested stack used Python 3.12.10, NumPy 2.2.6, pandas 3.1.2, SciPy 1.15.3, scikit-learn 1.10.0, Matplotlib 3.11.2, Pillow 13.0.0, Shapely 2.2.0 and OR-Tools 9.15.6755.
+
+```text
+python -m pip install -r requirements.txt
+python reproduce.py --verify-only
+python reproduce.py --out reproduced --cores 4
+```
+
+Use a fresh output name for each run. The program checks the supplied SHA-256 digests, copies only analysis inputs and code to a new workspace and derives the tables and figures there. The main inputs are validated layout scores, experimental assignment records, household demands, measured room dimensions and the trial results. The program recomputes the reference curves and area mappings, paired and clustered intervals, Firth crossings, schedule and search sensitivity, quality-weight scenarios, bedroom comparison, benchmark and supporting estimates. Each regenerated scalar table is checked against the released version. The time-limited solver is not rerun during this step.
+
+A shorter display-only run with `python reproduce.py --quick --out display` uses the supplied estimates and refits the primary area references. Use the full run for an independent check of the summaries. Use `--no-plots` to omit figure production. A missing font may change text metrics or pixel hashes. Plotting uses Arial, then Liberation Sans or DejaVu Sans.
+
+## What to inspect
+
+- `reproduced/tables` contains the numerical bodies of main Tables 6–10 and the lettered tables in S1 Text and the two unnumbered comparisons of sampling and screening as Markdown. Split parts of Table 8 are distinct files. Six UTF-8 CSV files contain the rows of S1–S4 Tables in publication order. S3 Table has three parts. Model error and ranking metrics are calculated from case-level predictions. The elapsed inference times and solver times are measurements taken during the original runs. Introductory descriptions, literature, rationale and study settings are given in the article and configuration files.
+- `reproduced/figures` contains Figs 1, 2 and 4–7 as RGB TIFF and PDF, along with their chart data and gray proofs. Fig 1 uses the archived coordinates of the 18 m² example.
+- `reproduced/supporting` contains the numerical plates and source data for S1 Fig and S3–S7 Figs. The orthographic views in Fig 3 and S2 Fig require the archived Blender stills from the full repository. Those views are outside this compact data package.
+- `reproduced/analysis/results/r1` contains the regenerated machine-readable estimates. `reproduction.json` lists checked row counts, runtimes and output digests. A separate log records each command.
+- `DATA_DICTIONARY.md` maps the main inputs and estimates. `FILE_CHECKSUMS.csv` distinguishes inputs, analysis programs, estimates to reproduce and documentation. `DATA_TERMS.md` gives the public data sources and terms.
+
+The full software and instructions for rebuilding the study geometry and running new searches are available in the [study repository](https://github.com/Casey-sketch-cyber/research). Repeating the optimization requires the public source datasets. The original input archives, product imagery and complete residential geometries are not redistributed in this compact file. New time-limited runs can give different incumbents.

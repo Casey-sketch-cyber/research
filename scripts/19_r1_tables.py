@@ -72,7 +72,11 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
     md(
         head,
         al,
-        bandrows(pd.concat([b[b["pop"] == "observed"], b[(b["pop"] == "shell") & (b.band == 8)]])),
+        bandrows(
+            pd.concat(
+                [b[b["pop"] == "observed"], b[(b["pop"] == "shell") & (b.band == 8)]]
+            )
+        ),
         "T6",
     )
     md(head, al, bandrows(b[(b["pop"] == "shell") & (b.band > 8)]), "SA")
@@ -95,7 +99,11 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
     }
     gate = None
     if include_trials:
-        gate = pd.read_csv("results/r1/h2.csv").set_index(["pop", "h", "contrast"]).interpret
+        gate = (
+            pd.read_csv("results/r1/h2.csv")
+            .set_index(["pop", "h", "contrast"])
+            .interpret
+        )
         assert len(gate) == 24 and gate.dtype == bool
 
     def decision(pop, h):
@@ -191,11 +199,23 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
         arearows([("Observed plans", "real_plans"), ("Generated shells (D3)", "D3")]),
         "T8",
     )
-    md(head, al, arearows([("Swiss Dwellings (D1)", "D1"), ("ResPlan (D2)", "D2")]), "SC")
+    md(
+        head,
+        al,
+        arearows([("Swiss Dwellings (D1)", "D1"), ("ResPlan (D2)", "D2")]),
+        "SC",
+    )
     o = out
     x = pd.read_csv("results/r1/crossings_precision.csv")
-    N = dict(H1="Single commuter", H2="Single remote worker", H3="Couple", H4="Parent and child")
-    LABELS = dict(observed="Observed plans", D3="Generated shells", pooled="Pooled sample")
+    N = dict(
+        H1="Single commuter",
+        H2="Single remote worker",
+        H3="Couple",
+        H4="Parent and child",
+    )
+    LABELS = dict(
+        observed="Observed plans", D3="Generated shells", pooled="Pooled sample"
+    )
 
     def cell(p, h, t, l, r="single"):
         v = x[
@@ -217,7 +237,8 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
 
     def put(n, h, a, rows):
         (o / f"{n}.md").write_text(
-            "\n".join("| " + " | ".join(r) + " |" for r in [h, a, *rows]) + "\n", encoding="utf-8"
+            "\n".join("| " + " | ".join(r) + " |" for r in [h, a, *rows]) + "\n",
+            encoding="utf-8",
         )
 
     put(
@@ -264,7 +285,10 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
         for h in N:
             for st in ("S0", "S2"):
                 k = g[
-                    (g["pop"] == pop) & (g.h == h) & (g.strategy == st) & (g.cutoff == cut[h])
+                    (g["pop"] == pop)
+                    & (g.h == h)
+                    & (g.strategy == st)
+                    & (g.cutoff == cut[h])
                 ].sort_values("tau")
                 assert len(k) == 3
                 m = k.iloc[1]
@@ -345,7 +369,14 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
         ],
         [":---", ":---"] + ["---:"] * 4,
         [
-            [N[v.h], v.strategy, f"{v.cutoff:g}", pc(1 - v.agree), pc(v.below_ok), pc(v.above_not)]
+            [
+                N[v.h],
+                v.strategy,
+                f"{v.cutoff:g}",
+                pc(1 - v.agree),
+                pc(v.below_ok),
+                pc(v.above_not),
+            ]
             for v in z.itertuples()
         ],
         "SF",
@@ -435,7 +466,9 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
         for st in strategies:
             code = "S2_catalogue_optimized" if st == "S2_kit" else st
             rate = hk.loc[(h, st), "share"]
-            base = cell("HK", h, 0.95, code).replace("unsupported", "no crossing up to 20")
+            base = cell("HK", h, 0.95, code).replace(
+                "unsupported", "no crossing up to 20"
+            )
             z = r.loc[(h, st)]
             if z.supported == 0:
                 sensitivity = "no crossing up to 20"
@@ -444,7 +477,14 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
             else:
                 sensitivity = f(z.min_crossing, 2) + "–" + f(z.max_crossing, 2)
             rows.append(
-                [N[h], code[:2], cases.get(st, "Standard catalogue"), base, pc(rate), sensitivity]
+                [
+                    N[h],
+                    code[:2],
+                    cases.get(st, "Standard catalogue"),
+                    base,
+                    pc(rate),
+                    sensitivity,
+                ]
             )
     md(
         [
@@ -478,7 +518,10 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
             [
                 label,
                 sizes,
-                *[f"{int(z[col].sum())} of {len(z)}" for col in ("detected", "rejected")],
+                *[
+                    f"{int(z[col].sum())} of {len(z)}"
+                    for col in ("detected", "rejected")
+                ],
             ]
         )
     md(
@@ -505,7 +548,9 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
         ]:
             z = paired.loc[(kind, method)]
             counts = int(z.supported)
-            reduction = " / ".join(f(u, 2) for u in (z.area_min, z.area_median, z.area_max))
+            reduction = " / ".join(
+                f(u, 2) for u in (z.area_min, z.area_median, z.area_max)
+            )
             delta = " / ".join(f(u * 100, 1) for u in (z.adeq_min, z.adeq_max))
             rows.append([label, choice, counts, reduction, int(z.area_positive), delta])
     md(
@@ -553,6 +598,82 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
         rows,
         "SK",
     )
+    # Two unnumbered tables in the sampling and screening section.
+    sel = pd.read_csv("results/r1/selection.csv")
+    assert len(sel) == 7 and sel[["source", "sample"]].drop_duplicates().shape[0] == 7
+    md(
+        [
+            "Source",
+            "Plans",
+            "n",
+            "Median NIA (m²)",
+            "Mean habitable rooms",
+            "One-room share",
+        ],
+        [":---", ":---"] + ["---:"] * 4,
+        [
+            [
+                v.source,
+                v.sample,
+                f"{v.n:,}",
+                f(v.median_area, 2),
+                f(v.rooms, 2),
+                pc(v.one_room),
+            ]
+            for v in sel.itertuples()
+        ],
+        "SC2",
+    )
+    ex = pd.read_csv("results/r1/exclusion.csv")
+    assert len(ex) == 12 and ex.retained.eq(2109).all() and ex.selected.eq(2232).all()
+    md(
+        [
+            "Household",
+            "Strategy",
+            "Adequate, retained plans (n = 2,109)",
+            "Adequate if all excluded plans fail (n = 2,232)",
+        ],
+        [":---", ":---", "---:", "---:"],
+        [[N[v.h], v.strategy, pc(v.adequate), pc(v.lower)] for v in ex.itertuples()],
+        "SC3",
+    )
+
+    # The early budget check predates the production-scale replication.
+    stress = pd.read_csv("results/r1/trials.csv")
+    stress = stress[stress.extra == 0].copy()
+    assert stress.valid.all() and stress.score.between(0, 1 + 1e-9).all()
+    dims = ["unit_key", "household", "strategy", "seed", "cap"]
+    assert stress[dims].drop_duplicates().shape[0] == len(stress) == 432
+    assert stress[dims].nunique().tolist() == [9, 4, 3, 2, 2]
+    assert set(stress.cap) == {5, 15}
+    data = []
+    for (cap, strat), vals in stress.groupby(["cap", "strategy"], sort=True):
+        assert len(vals) == 72
+        data.append(
+            [
+                int(cap),
+                strat,
+                len(vals),
+                f(vals.score.mean(), 4),
+                int(vals.score.eq(0).sum()),
+                int(vals.status.eq("OPTIMAL").sum()),
+                int(vals.status.eq("TIMEOUT_WITH_INCUMBENT").sum()),
+            ]
+        )
+    md(
+        [
+            "Cap (s)",
+            "Strategy",
+            "Runs",
+            "Mean FCI",
+            "Zero FCI",
+            "Optimal status",
+            "Timeout with incumbent",
+        ],
+        ["---:", ":---"] + ["---:"] * 5,
+        data,
+        "SL",
+    )
     print("Written", len(list(out.glob("*.md"))), "tables to", out)
 
 
@@ -566,6 +687,8 @@ if __name__ == "__main__":
         help="Omit the decision column if timed trials are not available",
     )
     p.add_argument("--dry-run", action="store_true")
-    a = p.parse_args()
+    from r1_release_run import options
+
+    a = options(p, "19_r1_tables")
     if not a.dry_run:
         build(a.derived, a.out, not a.omit_trials)
