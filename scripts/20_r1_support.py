@@ -235,6 +235,36 @@ def search():
     ]
 
 
+def deficits():
+    """Delineate the two benchmark denominators and the annealing comparison."""
+    p = pd.read_csv(R / "r1/display/benchmark_pairs.csv")
+    q = (
+        pd.read_csv(R / "r1/display/benchmark_summary.csv")
+        .set_index("method")
+        .loc["production"]
+    )
+    assert len(p) == q.n and p.matches_highest.sum() == q.n_tied_or_best
+    assert (~p.matches_highest).sum() == q.n_below_best
+    groups = [
+        ("All pairs", p),
+        ("Production reached the highest score", p[p.matches_highest]),
+        ("Production below the highest score", p[~p.matches_highest]),
+    ]
+    rows = []
+    for label, z in groups:
+        rows.append(
+            [
+                label,
+                len(z),
+                f"{z.production.mean():.4f}",
+                f"{z.highest_score.mean():.4f}",
+                f"{z.deficit.mean():.4f}",
+                f"{z.difference_vs_annealing.mean():+.4f}".replace("-", "−"),
+            ]
+        )
+    return rows
+
+
 def selection():
     x = pd.read_csv(K / "training_best.csv")
     assert len(x) == 540 and not x.duplicated(["unit_key", "household", "kit_id"]).any()
@@ -353,6 +383,7 @@ def run(out: Path):
     tables = {
         "S1_table": library(),
         "S2_table": search(),
+        "S2_table_b": deficits(),
         "S3_table_a": selection(),
         "S3_table_b": transfer(result),
         "S3_table_c": scenarios(),

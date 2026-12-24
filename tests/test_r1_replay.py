@@ -85,3 +85,12 @@ def test_model_denominators_and_undefined_correlations():
     ]
     assert len(single) == 4 and single.n_bound_only.eq(17).all()
     assert single.r2.isna().all() and single.spearman.isna().all()
+
+
+def test_benchmark_deficit_uses_full_and_conditional_denominators():
+    all_pairs, matched, missed = support.deficits()
+    assert all_pairs[1] == matched[1] + missed[1] == 200
+    assert matched[1] == 189 and missed[1] == 11
+    assert matched[4] == "0.0000"
+    assert missed[4] == "0.0619"
+    assert all_pairs[4] == f"{float(missed[4])*missed[1]/all_pairs[1]:.4f}"
