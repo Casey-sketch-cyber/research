@@ -134,6 +134,23 @@ The staged conversion supports `--source-only D1`, `--source-only D2` and `--sou
 
 For the original audit only, the archived parquet subset was exported as one JSON object per line with its normalized geometry and manifest columns. `python scripts/18_r1_reconcile.py "$FORMAL" "$BUILD" "$ARCHIVE" --cores 10` compared it with both the original and regenerated records. The archive route used `python scripts/18_r1_sample.py "$FORMAL" --archive`. The public digest ledger was made with `python scripts/18_r1_inputs.py "$FORMAL" --record --cores 10`. Do not use the recording switch when verifying a fresh conversion.
 
+### Comparing conversions across systems
+
+An optional manifest check uses the same conversion, deduplication and selection stages as the full build. Start with a separate build on each system, verify the two archives as above, and run the following command in each build directory. The generator uses `reports/schemas/D1_opening_dimensions.json`, produced by schema inspection or supplied in the software release.
+
+```sh
+python scripts/03_build_corpus.py --manifest-only
+```
+
+Bring the `results/corpus/corpus_units.csv` and `results/corpus/conversion.json` pair from each build to separate directories with the same relative paths. Return to the original release root, restore its Python path, and run the comparison. `BUILD_A` and `BUILD_B` are the paths to the two builds. The command also accepts a single build.
+
+```sh
+export PYTHONPATH="$ROOT/src:$ROOT/scripts:$ROOT/tests"
+python scripts/22_r1_portability.py "$BUILD_A" "$BUILD_B" --out "$BUILD/check"
+```
+
+This check leaves the release roster untouched. It requires the same source conversion modules, configuration and exact key sets. It compares sampling, room counts, metadata, eligibility, area and available geometry fingerprints. Results for each environment are kept separate. Only the full build generates the parquet inputs for screen verification and subsequent optimization.
+
 ### Timed searches and diagnostics
 
 On the revision host a 32-physical-core, 64-logical-CPU Intel Xeon Gold 6226R ran the CPU searches at reduced scheduling priority. No GPU was used. The driver runs at most 16 simultaneous four-worker small-dwelling jobs, then at most 64 one-worker jobs. Set a smaller core count on smaller hosts. Search limits are wall-clock limits, so a new run can differ even with the same seeds. Use a new build directory for an independent run. An interrupted run in the same directory reuses only completed jobs with matching identifiers and parameters.
