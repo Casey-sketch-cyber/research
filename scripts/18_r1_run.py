@@ -1,4 +1,4 @@
-﻿"""Resumable verified production solves. Separate worker groups, no oversubscription."""
+"""Resumable verified production solves. Separate worker groups, no oversubscription."""
 
 import os
 
@@ -7,6 +7,7 @@ for key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEX
 import json
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import time
 import traceback
 from tqdm import tqdm
 from fea.io import prepare_cli, start_run, write_json
@@ -65,13 +66,25 @@ if __name__ == "__main__":
     failures = 0
     for workers in a.workers:
         tasks = [(a.root, j) for j in jobs if j["workers"] == workers and j["kind"] in a.kinds]
+        # Dispatch expensive arms early to reduce idle workers near the end.
+        # The allocation and seeds remain unchanged. No score enters this order.
+        tasks.sort(key=lambda t: (-t[1].get("mult", 1), t[1]["id"]))
         if a.dry_run or not tasks:
             continue
         with ProcessPoolExecutor(max_workers=max(1, min(a.cores, 96) // workers)) as pool:
             pending = {pool.submit(run, t): t[1]["id"] for t in tasks}
-            for f in tqdm(as_completed(pending), total=len(tasks)):
+            completed = 0
+            started_at = time.monotonic()
+            for f in tqdm(as_completed(pending), total=len(tasks), mininterval=30):
                 try:
                     f.result()
+                    completed += 1
+                    if completed % 50 == 0 or completed == len(tasks):
+                        print(
+                            f"workers={workers} done={completed}/{len(tasks)} "
+                            f"elapsed={time.monotonic()-started_at:.0f}s failed={failures}",
+                            flush=True,
+                        )
                 except Exception:
                     failures += 1
                     print(pending[f], traceback.format_exc(), flush=True)
