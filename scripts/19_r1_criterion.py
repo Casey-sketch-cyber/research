@@ -208,6 +208,11 @@ def main(args, seed: int, digest: str) -> None:
         ("all", b, "places"),
     ]:
         x = df.assign(two=df[k] >= 2)
+        # If every plan has a room label the sensitivity is exactly the same
+        # cohort. Reuse its draws rather than introduce Monte Carlo differences.
+        if name == "all" and b.n_rooms.gt(0).all():
+            rows.extend([dict(row, rule="all") for row in rows if row["rule"] == "window"])
+            continue
         for adjust in [False, True]:
             rows.extend(compare(x, name, adjust, rng))
     data = pd.DataFrame(rows)
