@@ -156,3 +156,17 @@ def test_scaling_uses_successful_endpoint_and_keeps_failures(monkeypatch):
     assert (res.n, res.matched, res.censored) == (4, 3, 1)
     assert res.rho == pytest.approx(1) and res.mae == pytest.approx(10 / 3)
     assert res.within_2m2 == 2 and res.median_curve == 7.5
+
+
+def test_original_views_are_checked_before_embedding(tmp_path, monkeypatch):
+    manifest = tmp_path / "VIEW_CHECKSUMS.csv"
+    manifest.write_bytes(pack.external_checksums())
+    monkeypatch.setattr(replay, "ROOT", tmp_path)
+    views = replay.checked_views(Path("results/renders3d"))
+    assert len(views) == 20 and set(views) == set(pack.source_views())
+    assert sum("showcase_18" in name for name in views) == 6
+    assert sum("cutaway" in name for name in views) == 6
+    assert sum("detail" in name for name in views) == 2
+    manifest.write_bytes(manifest.read_bytes().replace(b"polish/", b"absent/", 1))
+    with pytest.raises(ValueError, match="missing or changed"):
+        replay.checked_views(Path("results/renders3d"))

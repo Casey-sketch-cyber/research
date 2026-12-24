@@ -1,4 +1,6 @@
-﻿# Round 2 paused before corpus acceptance
+# Historical checkpoint before corpus acceptance
+
+Work resumed on 24 December 2026. For the current reconstruction and numerical workflow see the [audit](R1_REBUILD.md) and [replay instructions](../docs/REPRODUCING.md). The status and remaining steps below refer to the earlier checkpoint.
 
 Owner-requested stop, 2026-12-19 local time. No active analysis or solve remains. This is a checkpoint, not a result release. No H2 decisions exist. Keep the earlier short-search results separate.
 

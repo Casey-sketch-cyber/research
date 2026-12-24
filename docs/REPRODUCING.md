@@ -123,7 +123,7 @@ python scripts/02_inspect_schemas.py --datasets D1
 python scripts/02_inspect_schemas.py --datasets D2
 python scripts/03_build_corpus.py
 cd "$ROOT"
-export PYTHONPATH="$ROOT/src:$ROOT/scripts"
+export PYTHONPATH="$ROOT/src:$ROOT/scripts:$ROOT/tests"
 python scripts/18_r1_verify.py "$BUILD" corpus
 python scripts/18_r1_verify.py "$BUILD" hk
 python scripts/18_r1_inputs.py "$BUILD" --cores 10
@@ -148,10 +148,14 @@ There are 4,800 H2 jobs, 2,500 changed-schedule C2 jobs, 120 scaling searches an
 
 ### Repeat analyses without solving
 
-Run from a writable copy of the release. Keep the numeric input tables intact. These commands recompute the original descriptive and curve analyses, the Firth crossings with cluster intervals, the fixed-layout quality sensitivity, and the trial summaries. Set `MPLBACKEND=Agg` for unattended plotting.
+Run from a writable copy of the release. Set `BUILD` to a writable absolute path outside that copy. Keep the numeric input tables intact. These commands recompute the original descriptive and curve analyses, the Firth crossings with cluster intervals, the fixed-layout quality sensitivity, and the trial summaries. Set `MPLBACKEND=Agg` for unattended plotting.
 
 ```sh
+export PYTHONPATH="$PWD/src:$PWD/scripts:$PWD/tests"
+export MPLBACKEND=Agg
+python scripts/20_r1_reference.py --out "$BUILD/reference" --verify-against results/expA_f1/analysis_p1
 python scripts/17_r1_stats.py
+python scripts/17_r1_mutate.py
 python scripts/18_r1_precision.py --cores 4
 python scripts/18_r1_weights.py . --summaries-only
 python scripts/18_r1_inference.py . --summaries-only
@@ -165,11 +169,52 @@ The weights replay requires the public per-demand rows in `m2_slots.csv.gz`, not
 python scripts/19_r1_criterion.py
 python scripts/19_r1_perturb.py "$BUILD" --cores 8
 python scripts/19_r1_summaries.py
-python scripts/19_r1_tables.py
+python scripts/19_r1_supplement.py
+python scripts/19_r1_tables.py --out "$BUILD/tables"
+python scripts/20_r1_support.py --out "$BUILD/tables"
+python scripts/19_r1_display.py --out "$BUILD/figures"
+python scripts/19_r1_diagrams.py --out "$BUILD/figures"
+python scripts/19_r1_plates.py --out "$BUILD/supporting"
+python scripts/21_r1_timed.py --out "$BUILD/tables" --art "$BUILD/supporting"
+python scripts/18_r1_writing.py
 ```
 
 The criterion calculation can start directly with the released `bedroom_dimensions.csv` and `night_credit.csv`. To extract the room measurements again, add `--source "$BUILD/data/raw/resplan/ResPlan.zip"`. The script checks the version digest and uses the existing limited geometry loader. It preserves only component dimensions, compactness, distance to a window and opaque study keys. The night flags are the two original H3 validator credits. Extraction with `--archive` requires the original cache. All 873 retained D2 units have at least one bedroom component, so the no-label sensitivity reuses the same estimates and draws. Each outcome uses the same sampled groups within a comparison.
 
 The perturbation check takes `sample_placements.json.gz` from the release and the verified public geometry from the public reconstruction. It evaluates 96 unmodified controls and records each injected change, target code, rejection, exceptions and additional flags. The public-geometry replay and archive-geometry replay gave the same individual results. A rejection for a different reason alone does not count as a detection. These tests do not represent expert or resident ratings.
 
-The display reductions use the per-unit and per-demand results plus the registered bootstrap and Firth tables. The manuscript and supplementary tables are emitted separately as UTF-8 Markdown in `results/r1/tables`. A pre-replication audit may omit the last column of Table 7 with `--omit-trials`. A full rebuild includes that column.
+The display reductions use the per-unit and per-demand results plus the registered bootstrap and Firth tables. The commands above put Markdown tables and seven CSV parts for the separate supporting tables in `$BUILD/tables`. Table 7 and Tables M–S use the final timed searches. S8 Fig plots successful within-plan increments separately from cases without a match through the last test. Figs 1–7 and S1–S8 Figs use the numerical records and, where applicable, the archived stills. S2 and S4 Figs each have two plates. Supporting captions appear in the article.
+
+### Self-contained numerical replay
+
+For a replay from the distributed S1 Dataset, extract the complete ZIP once, enter that directory and start with the installation command below. If creating the dataset from this repository, run these first three commands with an empty output location outside the checkout. `BUILD` should be an absolute path to an existing, writable parent folder.
+
+```sh
+python scripts/20_r1_release.py --out "$BUILD/S1_dataset.zip"
+python -m zipfile -e "$BUILD/S1_dataset.zip" "$BUILD/replay"
+cd "$BUILD/replay"
+python -m pip install -r requirements.txt -c tested-versions.txt
+python reproduce.py --verify-only
+python reproduce.py --cores 4 --out run1
+```
+
+The analysis works offline once the Python environment is installed. The archive includes projected source tables, the software modules they need and reference outputs. Full replay verifies the manifest, copies only input and program files to a new working area, runs fresh calculations and compares the resulting scalar tables with the distributed ones. The script refuses to reuse an output folder. Use `--quick` for a display pass from the supplied estimates or `--no-plots` for a numerical pass. See [the archive guide](r1_dataset/README.md), [data dictionary](r1_dataset/DATA_DICTIONARY.md) and [source terms](r1_dataset/DATA_TERMS.md).
+
+The compact version supplies everything needed for Tables 6–10, the numerical supporting tables, Figs 1, 2 and 4–7 and S1 and S3–S8 Figs. Fig 3 and S2 Fig also use 20 original Blender panels. The optional command below verifies these panels and includes both illustrations. The `results/renders3d` directory from this repository or the accompanying full derived-data archive contains the inputs.
+
+```sh
+python reproduce.py --cores 4 --views "$ROOT/results/renders3d" --out run2
+```
+
+The replay checks stored scores and analytical reductions. The separate public reconstruction is required to repeat the geometry conversion and to optimize new layouts. Short wall-clock limits, operating system scheduling and multithreaded CP-SAT can all change the incumbent selected during a new search.
+
+### Preparing a separate assessment
+
+The study includes an unscored random sample of 96 arrangements. The optional command below also requires ReportLab, the verified geometry, the released placements and a private output location. The resulting key links arrangements to the model results and must be kept separate from the sheets given to assessors.
+
+```sh
+cd "$ROOT"
+python scripts/19_r1_assessment.py "$BUILD" --out "$BUILD/assessment"
+```
+
+The prospective analysis script `19_r1_rating_report.py` requires a linkage key followed by at least two separately completed rating files and a fresh `--out` folder. Blank forms cannot be analyzed as ratings. These tools generate no human observations on their own.

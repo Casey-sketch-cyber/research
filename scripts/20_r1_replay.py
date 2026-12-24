@@ -38,6 +38,30 @@ def inventory():
     return rows
 
 
+def checked_views(source):
+    """Resolve the two optional illustration inputs against their archived digests."""
+    source = source.resolve()
+    with (ROOT / "VIEW_CHECKSUMS.csv").open(encoding="utf8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    if len(rows) != 20 or len({row["path"] for row in rows}) != 20:
+        raise ValueError("Incomplete view manifest")
+    checked = {}
+    for row in rows:
+        name = row["path"]
+        p = (source / name).resolve()
+        if (
+            source not in p.parents
+            or not p.is_file()
+            or p.suffix != ".png"
+            or p.stat().st_size != int(row["bytes"])
+            or sha(p) != row["sha256"]
+        ):
+            raise ValueError(f"Illustration missing or changed: {name}")
+        checked[name] = p
+    print("Verified", len(checked), "original Blender views", flush=True)
+    return checked
+
+
 def compare_tables(directory, rows, quick):
     """Compare recomputed values, tolerating only floating point and provenance hashes."""
     import pandas as pd
@@ -87,6 +111,7 @@ def run(args):
     metadata = json.loads((ROOT / "release.json").read_text(encoding="utf8"))
     if not metadata["timed_trials"]:
         print("INTERIM verification only. Timed-trial results are not included.")
+    views = checked_views(args.views) if args.views is not None else {}
     if args.verify_only:
         return
     out = args.out.resolve()
@@ -101,6 +126,11 @@ def run(args):
         destination = runroot / path
         destination.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(ROOT / path, destination)
+    if not args.no_plots:
+        for name, source in views.items():
+            pic = runroot / "results" / "renders3d" / name
+            pic.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(source, pic)
     temp = runroot / ".tmp"
     temp.mkdir(exist_ok=True)
     for name in ["logs", "results/r1", "results/r1/display"]:
@@ -167,10 +197,27 @@ def run(args):
         script("21_r1_timed", "--out", out / "tables", *optional)
     if not args.no_plots:
         script("19_r1_display", "--out", out / "figures")
-        script("19_r1_diagrams", "--out", out / "figures", "--select", "12")
-        script("19_r1_plates", "--out", out / "supporting", "--select", "134567")
+        script(
+            "19_r1_diagrams",
+            "--out",
+            out / "figures",
+            "--select",
+            "123" if views else "12",
+        )
+        script(
+            "19_r1_plates",
+            "--out",
+            out / "supporting",
+            "--select",
+            "1234567" if views else "134567",
+        )
     ver = compare_tables(runroot, rows, args.quick)
-    record = dict(seconds=times, checked_csv_rows=ver, generated_files={})
+    record = dict(
+        seconds=times,
+        checked_csv_rows=ver,
+        verified_views=len(views),
+        generated_files={},
+    )
     for name in ["tables", "figures", "supporting"]:
         for p in sorted((out / name).glob("*")):
             if p.suffix in (".md", ".tif", ".csv", ".pdf"):
@@ -203,6 +250,11 @@ if __name__ == "__main__":
     p.add_argument("--verify-only", action="store_true")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--no-plots", action="store_true")
+    p.add_argument(
+        "--views",
+        type=Path,
+        help="Optional results/renders3d directory from the full archive for Fig 3 and S2 Fig",
+    )
     a = p.parse_args()
     if not a.dry_run:
         run(a)

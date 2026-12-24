@@ -89,6 +89,29 @@ def digest(b):
     return hashlib.sha256(b).hexdigest()
 
 
+def source_views():
+    """The 20 saved views used by the two illustration plates."""
+    for strategy in ["S0", "S2"]:
+        for slot in ["night", "day", "dinner"]:
+            for area in [18, 30]:
+                yield f"stills/showcase_{area}_{strategy}_{slot}.png"
+            yield f"polish/showcase_10_{strategy}_{slot}_cutaway.png"
+        yield f"polish/showcase_30_{strategy}_day_detail.png"
+
+
+def external_checksums():
+    """Identify the original Blender output without repackaging the images."""
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(["path", "bytes", "sha256"])
+    names = sorted(set(source_views()))
+    assert len(names) == 20
+    for name in names:
+        path = R / "renders3d" / name
+        writer.writerow([name, path.stat().st_size, digest(path.read_bytes())])
+    return stream.getvalue().encode("utf8")
+
+
 def release(out: Path, interim: bool = False) -> None:
     if out.exists():
         raise FileExistsError(out)
@@ -122,6 +145,8 @@ def release(out: Path, interim: bool = False) -> None:
     for name in SCALARS:
         add(R / "r1" / (name + ".csv"), "recompute")
     for p in sorted((R / "r1/display").glob("*.csv")):
+        if interim and p.name == "entrance_recovery.csv":
+            continue
         add(p, "recompute")
     if not interim:
         add(R / "r1/trials2.csv.gz", "input")
@@ -133,9 +158,11 @@ def release(out: Path, interim: bool = False) -> None:
         "DATA_DICTIONARY.md",
         "DATA_TERMS.md",
         "requirements.txt",
+        "tested-versions.txt",
     ]:
         add(name, "readme", (Path("docs/r1_dataset") / name).read_bytes())
     add("LICENSE", "readme")
+    add("VIEW_CHECKSUMS.csv", "readme", external_checksums())
     record = dict(
         format=1,
         timed_trials=not interim,
