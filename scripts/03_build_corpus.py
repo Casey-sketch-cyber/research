@@ -80,7 +80,10 @@ def source_cache(source, loader, config, digest, signature):
 
 def main():
     parser = prepare_cli(__doc__)
-    parser.add_argument("--source-only", choices=["D1", "D2", "D3"])
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--source-only", choices=["D1", "D2", "D3"])
+    choice.add_argument("--manifest-only", action="store_true",
+                        help="Stop after conversion, deduplication and sampling for a portable comparison")
     args = parser.parse_args()
     config, digest, started = start_run(args, "03_build_corpus")
     if args.dry_run:
@@ -110,6 +113,21 @@ def main():
     output = Path(config["paths"]["results"]) / "corpus"
     output.mkdir(parents=True, exist_ok=True)
     frame.to_csv(output / "corpus_units.csv", index=False)
+    if args.manifest_only:
+        # This route uses exactly the same source cache, decisions and manifest
+        # as the full build. It needs neither PyArrow nor a plotting backend.
+        import platform
+        import shapely
+
+        write_json(output / "conversion.json", {
+            "system": platform.system(), "python": platform.python_version(),
+            "numpy": np.__version__, "pandas": pd.__version__,
+            "shapely": shapely.__version__, "geos": shapely.geos_version_string,
+            "config_hash": digest, "conversion_code_hash": signature,
+            "n": len(frame), "selected": int(frame.in_expA_sample.sum()),
+        })
+        print(frame.groupby("source").in_expA_sample.agg(["size", "sum"]).to_string())
+        return
     sample_frame = frame[frame.in_expA_sample].sort_values(["source", "nia_m2", "unit_key"])
     sample_frame.to_csv(output / "expA_sample.csv", index=False)
     histogram = frame[frame.include].groupby(["source", "nia_bin_2m2", "n_rooms"]).agg(

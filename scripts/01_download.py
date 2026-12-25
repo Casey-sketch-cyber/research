@@ -16,8 +16,20 @@ from tqdm import tqdm
 from fea.io import prepare_cli, sha256_file, start_run, write_json
 
 
-def expected_digest(path: Path, specification: dict) -> None:
-    """Check the publisher's checksum when one is supplied."""
+# Published study versions. Pinning by path keeps the frozen configuration intact.
+STUDY_SHA256 = {
+    "swiss_dwellings/swiss-dwellings-v3.0.0.zip":
+        "382e528fae3220b7747f4e6bc7d79261fee1b5d4d7902f18c548c0e6f22ef80a",
+    "resplan/ResPlan.zip":
+        "f718de8865e51bbe93b49b584798e3c536ed6b4b8a5d32f01b56812f389aeb46",
+}
+
+
+def expected_digest(path: Path, specification: dict, sha: str) -> None:
+    """Check the study file and the publisher's checksum when available."""
+    known = STUDY_SHA256.get(specification["file"])
+    if known is not None and sha != known:
+        raise ValueError("File differs from the archived study version")
     if "md5" in specification:
         with path.open("rb") as stream:
             digest = hashlib.file_digest(stream, "md5").hexdigest()
@@ -34,9 +46,9 @@ def acquire(resource: dict, root: Path, previous: dict, verify_only: bool, confi
         sha = sha256_file(path)
         if prior and sha != prior["sha256"]:
             raise ValueError("Existing file differs from manifest")
-        if verify_only and not prior:
+        if verify_only and not prior and resource["file"] not in STUDY_SHA256:
             raise ValueError("Existing file has no verification manifest")
-        expected_digest(path, resource)
+        expected_digest(path, resource, sha)
     else:
         if verify_only:
             raise FileNotFoundError("Required archive is missing")
@@ -62,7 +74,8 @@ def acquire(resource: dict, root: Path, previous: dict, verify_only: bool, confi
                             bar.update(len(chunk))
                 if total is not None and partial.stat().st_size != total:
                     raise ValueError("Incomplete transfer")
-                expected_digest(partial, resource)
+                sha = sha256_file(partial)
+                expected_digest(partial, resource, sha)
                 partial.replace(path)
                 break
             except (requests.RequestException, OSError, ValueError) as exc:
@@ -70,7 +83,6 @@ def acquire(resource: dict, root: Path, previous: dict, verify_only: bool, confi
                 if attempt == 3:
                     raise
                 time.sleep(2 ** attempt)
-        sha = sha256_file(path)
     return {"dataset": resource["dataset"], "file": resource["file"], "url": resource["url"],
             "bytes": path.stat().st_size, "sha256": sha,
             "date": prior["date"] if prior else dt.datetime.now(dt.timezone.utc).isoformat(),
