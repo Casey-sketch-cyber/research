@@ -31,6 +31,19 @@ A second Windows run started with a clean output directory, the distributed code
 
 The next steps used the frozen identifiers and released audit tables as references. All five comparison tables, 2,741 exact-match rescreens, 576 control and defect checks, 123 entrance records and 7,440 allocation records agreed field by field with the first run. The 2,742 selected plans passed the raster check and the job list again matched the digest above. This exercise reproduces the inputs to the timed runs. It does not require new stochastic searches to return identical layouts.
 
+## Checks in two operating environments
+
+We repeated the public conversion from both source ZIPs in fresh directories. Windows used Python 3.12.10 and Linux used Python 3.12.3. Both used NumPy 2.2.6, pandas 3.1.2, Shapely 2.2.0 and GEOS 3.14.1. Source readers and conversion parameters were identical. The screen on each system generated its own masks and repeated the entire empty-plan screen using the same version of the evaluation code. Neither cache read any source geometry from the original solution archive. The subsequent check used the original screening roster and mask digests as references.
+
+| System | All fields compared, D1 | D2 | D3 | Matched across all sources | Sampled keys | Matching raster digests | Matching exclusion decisions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Windows | 46,824/46,830 | 17,000/17,000 | 510/510 | 64,334/64,340 | 2,742/2,742 | 2,742/2,742 | 2,742/2,742 |
+| Linux | 46,830/46,830 | 17,000/17,000 | 510/510 | 64,340/64,340 | 2,742/2,742 | 2,742/2,742 | 2,742/2,742 |
+
+The Linux comparison matched the original on every compared field, including every available polygon fingerprint. The independent Windows check reproduced all six exceptions described above. The same 112 D1 and 11 D2 plans failed the empty screen on both platforms. The agreement in masks covers 2,742 selected plans at the production resolution and does not establish equality of all source polygons or of new timed solutions. The operating systems, Python versions and underlying builds vary together. These checks do not isolate the cause of a discrepancy. Each row is an independent comparison to the frozen roster.
+
+See the [system and source counts](../results/r1/conversion_platforms.csv), [all manifest exceptions](../results/r1/conversion_exceptions.csv) and [cross-system commands](../docs/REPRODUCING.md#comparing-conversions-across-systems).
+
 ## Archived solutions and component checks
 
 All 31,428 final production records matched the saved validator scores, burden, status and configuration and code identifiers. Search diagnostics refer to the last solution-bearing raw search even when the retained layout differs. All 5,070 Hong Kong layouts were matched by original file digest or the source digest for a rescored layout. The repeated evaluation recovered the original FCI, TB and quality score for every case. Each of the 13 schedule–strategy groups contains 390 units. The quality sensitivity uses those original assignments only. The released slot table independently reproduced all 1,469 strategy-by-weight summaries, 13 equal-weight checks and 39 range rows exactly. Earlier trial replacements are excluded.

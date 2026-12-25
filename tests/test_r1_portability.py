@@ -126,3 +126,26 @@ def test_cache_inputs_require_identical_roster_and_environment(tmp_path):
         make(bad_ids)
         with pytest.raises(ValueError):
             inputs.converted_units(tmp_path, ["a"], "c")
+
+
+def test_public_system_checks_preserve_discrepancies_and_every_decision():
+    folder = Path("results/r1")
+    x = pd.read_csv(folder / "conversion_platforms.csv")
+    assert len(x) == 6 and not x.duplicated(["system", "source"]).any()
+    assert x.conversion_code_hash.nunique() == x.config_hash.nunique() == 1
+    assert set(x.system) == {"Windows", "Linux"}
+    assert x.selected.equals(x.screened) and x.selected.equals(x.screened_masks_matching)
+    assert x.sample_changed.eq(0).all()
+    assert x.selected_matched.equals(x.screened_polygon_matches)
+    counts = x.groupby("system").sum(numeric_only=True)
+    assert counts.units.eq(64340).all() and counts.selected.eq(2742).all()
+    assert counts.matched.to_dict() == {"Windows": 64334, "Linux": 64340}
+    for _, g in x.groupby("system"):
+        assert g.set_index("source").screened_exclusions.to_dict() == {"D1": 112, "D2": 11, "D3": 0}
+    diffs = pd.read_csv(folder / "conversion_exceptions.csv")
+    assert len(diffs) == 6 and diffs.system.eq("Windows").all()
+    assert diffs.unit_key.is_unique and diffs.unit_key.str.startswith("D1:").all()
+    assert diffs.fields.value_counts().to_dict() == {"nia_m2": 4, "geometry_hash": 2}
+    assert diffs.loc[diffs.selected, "fields"].tolist() == ["geometry_hash"]
+    jobs = pd.read_csv(folder / "allocation.csv")
+    assert not set(diffs.unit_key) & set(jobs.unit_key)
