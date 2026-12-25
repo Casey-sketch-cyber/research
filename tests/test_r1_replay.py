@@ -215,3 +215,44 @@ def test_guide_links_to_an_exact_release_if_specified():
         pack.source_guide(guide, "main")
     with pytest.raises(ValueError, match="one study repository link"):
         pack.source_guide(stamped, commit)
+
+
+def test_kit_check_excludes_both_development_sets_and_equalizes_sizes():
+    study = import_module("19_r1_summaries")
+    baseline = pd.read_csv("results/g3_review/hong_kong/cases.csv")
+    kits = pd.read_csv("results/g3_review_k3/hk_kit_cases.csv")
+    raw = pd.concat([kits, baseline], ignore_index=True)
+    raw["h"] = raw.household.str[:2]
+    active = pd.read_csv("results/expK/active_shell_sets.csv")
+    summaries = study.kit_reuse(raw, active)
+    assert len(summaries) == 16
+    for row in summaries.itertuples():
+        low, high = map(int, row.band.split("-"))
+        cohort = raw[
+            raw.h.eq(row.h)
+            & raw.strategy.isin([row.kit, "S2_kit"])
+            & raw.area_m2.between(low, high)
+        ].copy()
+        if row.sample == "omit_45":
+            cohort = cohort[~cohort.unit_key.isin(active.unit_key)]
+        assert len(cohort) == 2 * row.n
+        if row.band == "8-20":
+            assert row.n == (390 if row.sample == "full" else 345)
+        for label, strategy in [("kit", row.kit), ("catalogue", "S2_kit")]:
+            group = cohort[cohort.strategy.eq(strategy)]
+            weight = 1.0 / group.area_m2.map(group.area_m2.value_counts())
+            assert weight.sum() == pytest.approx(row.sizes)
+            assert np.average(group.fciq, weights=weight) == pytest.approx(
+                getattr(row, label + "_q")
+            )
+            assert np.average(
+                group.fciq >= 0.95 - 1e-9, weights=weight
+            ) == pytest.approx(getattr(row, label + "_share"))
+        assert row.delta_q == pytest.approx(row.kit_q - row.catalogue_q)
+        assert row.delta_share == pytest.approx(row.kit_share - row.catalogue_share)
+    with pytest.raises(ValueError, match="cohorts"):
+        study.kit_reuse(raw, active.iloc[1:])
+    with pytest.raises(ValueError, match="Complete matched"):
+        study.kit_reuse(raw.iloc[1:], active)
+    with pytest.raises(ValueError, match="Complete matched"):
+        study.kit_reuse(raw[raw.strategy.ne("S2_kit")], active)

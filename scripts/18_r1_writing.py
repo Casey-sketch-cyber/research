@@ -444,6 +444,7 @@ class Index:
             "RQ3 · Generated model units and furniture dimensions",
             "The design grid is unweighted. S2_kit in the component tables refers to the extra search of the standard catalogue. The compact and larger kits are separate arms. Each strategy groups 30 templates crossed with 13 integer areas.",
         )
+        p("M2", "display/hk_kit_reuse", "h kit sample band", "n", "sizes catalogue_q kit_q delta_q catalogue_share kit_share delta_share")
         p("M2", "display/hk_strategy", "h strategy", "n", "adequate share fciq_mean no_penalty")
         p("M2", "display/hk_band", "h strategy band", "n", "adequate share fciq_mean no_penalty")
         p(
@@ -624,6 +625,15 @@ def interpretation():
     sentences += [
         f"For couples, switching lowered the fitted crossing in {int(sw.area_positive)} of {int(sw.supported)} supported Dirichlet comparisons, spanning {sw.area_min:.2f} to {sw.area_max:.2f} m². Against the extra catalogue search the larger couple kit lowered it in {int(kit.area_positive)} of {int(kit.supported)} supported settings, and the commuter kit lowered it in {int(com.area_positive)} of {int(com.supported)}. The results depend on the component weights. They describe rescoring of the same assignments. See `m2_ranges.csv` and `display/m2_paired.csv`."
     ]
+    reuse = read("display/hk_kit_reuse")
+    assert len(reuse) == 16
+    sentences += ["", "### Exploratory check of reused kit geometries", "",
+        "The reduced grid excludes all 30 kit selection and 15 generated transfer units. Each size has equal weight. Both series compare each kit with the matched extra-search catalogue. The remaining units reuse template families. See `display/hk_kit_reuse.csv`.", ""]
+    for h, items in reuse.groupby("h"):
+        for band, frame in items.groupby("band", sort=False):
+            full, reduced = [frame[frame["sample"].eq(kind)].iloc[0] for kind in ("full", "omit_45")]
+            sentences.append(f"{NAMES[h]}, {band} m² ({full.n} then {reduced.n} units). Kit minus catalogue mean score difference {full.delta_q:+.5f} then {reduced.delta_q:+.5f}. Adequate share difference {100*full.delta_share:+.2f} then {100*reduced.delta_share:+.2f} percentage points.")
+            sentences.append("")
     return "\n".join(sentences).strip() + "\n"
 
 

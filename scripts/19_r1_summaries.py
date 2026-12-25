@@ -346,6 +346,70 @@ def equivalent_area(out: Path, seed: int) -> None:
     pd.DataFrame(rows).to_csv(out / "area_intervals.csv", index=False)
 
 
+def kit_reuse(data: pd.DataFrame, active: pd.DataFrame) -> pd.DataFrame:
+    """Compare the same kits before and after omitting all previously used grid units."""
+    if not active.unit_key.is_unique or active["set"].value_counts().to_dict() != {
+        "train": 30,
+        "heldout": 15,
+        "real": 15,
+    }:
+        raise ValueError("Unexpected kit development cohorts")
+    generated = active[active["set"].isin(["train", "heldout"])].set_index("unit_key")
+    result = []
+    for h, kit in (("H1", "S2_compact_kit"), ("H3", "S2_larger_kit")):
+        pair = data[data.h.eq(h) & data.strategy.isin(["S2_kit", kit])]
+        if not pair.validator_pass.all() or pair.fciq.isna().any():
+            raise ValueError("Unverified kit score")
+        q = pair.pivot(index=["unit_key", "area_m2"], columns="strategy", values="fciq")
+        if len(q) != 390 or set(q.columns) != {'S2_kit', kit} or q.isna().any().any():
+            raise ValueError("Complete matched catalogue and kit layouts are required")
+        q = q.reset_index().set_index("unit_key")
+        if not q.index.is_unique:
+            raise ValueError("Duplicate unit with inconsistent area")
+        if set(q.index).intersection(active.unit_key) != set(generated.index):
+            raise ValueError("The grid differs from the documented overlap")
+        np.testing.assert_allclose(
+            q.loc[generated.index, "area_m2"],
+            generated.nominal_area_m2,
+            atol=1e-6,
+            rtol=0,
+        )
+        assert q.area_m2.value_counts().eq(30).all()
+        assert set(q.area_m2) == set(range(8, 21))
+        q["catalogue_q"] = q["S2_kit"]
+        q["kit_q"] = q[kit]
+        q["catalogue_share"] = (q.catalogue_q >= 0.95 - 1e-9).astype(float)
+        q["kit_share"] = (q.kit_q >= 0.95 - 1e-9).astype(float)
+        q["delta_q"] = q.kit_q - q.catalogue_q
+        q["delta_share"] = q.kit_share - q.catalogue_share
+        cols = [
+            "catalogue_q",
+            "kit_q",
+            "delta_q",
+            "catalogue_share",
+            "kit_share",
+            "delta_share",
+        ]
+        for sample, cohort in (("full", q), ("omit_45", q.drop(generated.index))):
+            assert len(cohort) == (390 if sample == "full" else 345)
+            for left, right in ((8, 20), (8, 12), (13, 16), (17, 20)):
+                part = cohort[cohort.area_m2.between(left, right)]
+                per_size = part.groupby("area_m2")[cols].mean()
+                assert len(per_size) == right - left + 1
+                result.append(
+                    dict(
+                        h=h,
+                        kit=kit,
+                        sample=sample,
+                        band=f"{left}-{right}",
+                        n=len(part),
+                        sizes=len(per_size),
+                        **per_size.mean().to_dict(),
+                    )
+                )
+    return pd.DataFrame(result)
+
+
 def hk_grid(out: Path) -> None:
     """Enumerate adequacy and quality on each template grid and stated size band."""
     data = pd.concat(
@@ -358,10 +422,18 @@ def hk_grid(out: Path) -> None:
     assert len(data) == 5070 and data.validator_pass.all()
     assert not data.duplicated(["unit_key", "household", "strategy"]).any()
     data["h"] = data.household.str[:2]
+    active = pd.read_csv("results/expK/active_shell_sets.csv")
+    kit_reuse(data, active).to_csv(out / "hk_kit_reuse.csv", index=False)
     data["adequate"] = data.fciq >= 0.95 - 1e-9
     data["no_penalty"] = data.fci >= 0.95 - 1e-9
-    data["band"] = pd.cut(data.area_m2, [7, 12, 16, 20], labels=["8-12", "13-16", "17-20"])
-    for grouping in [["h", "strategy"], ["h", "strategy", "band"], ["h", "strategy", "area_m2"]]:
+    data["band"] = pd.cut(
+        data.area_m2, [7, 12, 16, 20], labels=["8-12", "13-16", "17-20"]
+    )
+    for grouping in [
+        ["h", "strategy"],
+        ["h", "strategy", "band"],
+        ["h", "strategy", "area_m2"],
+    ]:
         a = (
             data.groupby(grouping, observed=True)
             .agg(
@@ -398,6 +470,7 @@ def main(out: Path, seed: int, digest: str) -> None:
         "m2_paired",
         "area_intervals",
         "hk_strategy",
+        "hk_kit_reuse",
         "hk_band",
         "hk_area_m2",
     ):
