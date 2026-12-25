@@ -99,11 +99,8 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
     }
     gate = None
     if include_trials:
-        gate = (
-            pd.read_csv("results/r1/h2.csv")
-            .set_index(["pop", "h", "contrast"])
-            .interpret
-        )
+        timed = pd.read_csv("results/r1/h2.csv").set_index(["pop", "h", "contrast"])
+        gate = timed.interpret
         assert len(gate) == 24 and gate.dtype == bool
 
     def decision(pop, h):
@@ -119,7 +116,18 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
                 c = []
                 for k in ("total", "form", "time"):
                     v = s.loc[(h, k)] if q == "observed" else t.loc[(q, h, k)]
-                    c.append(ci(v["mean"], v.lo, v.hi, 4))
+                    # Report the paired, cluster-plus-seed intervals alongside the
+                    # corresponding primary tests. The decision still uses the
+                    # original unit-plus-seed interval and the 4× shift (Table M).
+                    if include:
+                        region = "observed" if q == "observed" else "generated"
+                        z = timed.loc[(region, h, k)]
+                        assert abs(z["mean"] - v["mean"]) < 1e-9
+                        bounds = (z.cluster_seed_lo, z.cluster_seed_hi)
+                    else:
+                        bounds = (v.lo, v.hi)
+                    precision = 5 if k == "time" and h in ("H1", "H2") else 4
+                    c.append(ci(v["mean"], *bounds, precision))
                 r.append(
                     [
                         P[q],
@@ -145,7 +153,7 @@ def build(d: Path, out: Path, include_trials: bool) -> None:
     ]
     al = [":---", ":---", "---:", "---:", "---:", ":---", ":---", ":---"]
     md(
-        head + (["Exceeds solver variation"] if include_trials else []),
+        head + (["Passes search criterion"] if include_trials else []),
         al + ([":---"] if include_trials else []),
         effrows(["observed", "D3"], include_trials),
         "T7",

@@ -108,3 +108,24 @@ def test_published_comparisons_and_signs():
     if (ROOT / "pool_trials.csv.gz").is_file():
         assert (len(typed), len(status)) == (336, 504)
         assert len(v[(v.run == "limited") & (v["pop"] == "observed")]) == 12
+
+
+def test_main_table_reports_joint_intervals_and_unchanged_gate(tmp_path):
+    """Verify every number in the three main contrast columns at print precision."""
+    tables = import_module("19_r1_tables")
+    tables.build(ROOT / "display", tmp_path, True)
+    lines = (tmp_path / "T7.md").read_text(encoding="utf8").splitlines()
+    assert len(lines) == 10 and "Passes search criterion" in lines[0]
+    data = pd.read_csv(ROOT / "h2.csv").set_index(["pop", "h", "contrast"])
+    for i, line in enumerate(lines[2:]):
+        cells = [x.strip() for x in line.strip("|").split("|")]
+        passed = []
+        for col, name in enumerate(["total", "form", "time"], 5):
+            z = data.loc[("observed" if i < 4 else "generated", f"H{i%4+1}", name)]
+            expected = [z["mean"], z.cluster_seed_lo, z.cluster_seed_hi]
+            precision = 5 if i % 4 < 2 and name == "time" else 4
+            a, b, c = [f"{v:.{precision}f}" for v in expected]
+            assert cells[col].replace("−", "-") == f"{a} [{b}, {c}]"
+            if z.interpret:
+                passed.append(name)
+        assert cells[-1] == (", ".join(passed).capitalize() if passed else "None")
