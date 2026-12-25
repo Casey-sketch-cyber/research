@@ -181,7 +181,7 @@ def views(area):
         p.txt(86 + 166 * k, 35, t, 9.6, True, ha="center")
 
     def show(path, x, y, w, h):
-        im = plt.imread(path)
+        im = D.r1_panels.read(path)
         ax = p.ax(x, y, w, h)
         ax.imshow(im, interpolation="lanczos")
         ax.axis("off")

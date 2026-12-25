@@ -220,7 +220,7 @@ python reproduce.py --cores 4 --out run1
 
 The analysis works offline once the Python environment is installed. The archive includes projected source tables, the software modules they need and reference outputs. Full replay verifies the manifest, copies only input and program files to a new working area, runs fresh calculations and compares the resulting scalar tables with the distributed ones. The script refuses to reuse an output folder. Use `--quick` for a display pass from the supplied estimates or `--no-plots` for a numerical pass. See [the archive guide](r1_dataset/README.md), [data dictionary](r1_dataset/DATA_DICTIONARY.md) and [source terms](r1_dataset/DATA_TERMS.md).
 
-The compact version supplies everything needed for Tables 6–10, the numerical supporting tables, Figs 1, 2 and 4–7 and S1 and S3–S8 Figs. Fig 3 and S2 Fig also use 20 original Blender panels. The optional command below verifies these panels and includes both illustrations. The `results/renders3d` directory from this repository or the accompanying full derived-data archive contains the inputs.
+The compact version supplies the data and code for Tables 6–10, the numerical supporting tables, Figs 1–7 and S1–S8 Figs. The default run restores 20 print-size orthographic views and generates the two illustration plates from those inputs, the saved layouts and the case scores. It requires no original renders or Blender installation. To check this path against the 2,400 × 1,800 originals, the optional command below verifies the originals and repeats the Lanczos projection. Use the `results/renders3d` directory from this repository or the full derived-data archive.
 
 ```sh
 python reproduce.py --cores 4 --views "$ROOT/results/renders3d" --out run2

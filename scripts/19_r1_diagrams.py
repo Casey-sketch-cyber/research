@@ -12,6 +12,8 @@ from importlib import import_module
 from pathlib import Path
 import json
 
+import r1_panels
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -556,8 +558,7 @@ def showcase(sets, show):
         )
         for i, slot in enumerate(SLOTS):
             path = g.RENDERS / "stills" / f"showcase_18_{s}_{slot}.png"
-            image = plt.imread(path)
-            assert image.shape[:2] == (1800, 2400)
+            image = r1_panels.read(path)
             ax = p.ax(7 + i * 171, y + 14, 166, 124.5)
             ax.imshow(image, interpolation="lanczos")
             ax.axis("off")

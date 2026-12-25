@@ -123,10 +123,17 @@ def save(fig, output: Path, number: str, dpi: int = 600, sizes: bool = True) -> 
     tif = output / (number + ".tif")
     # Use the chart canvas at its native resolution. No supersampling or interpolation.
     canvas = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy())
-    canvas.save(tif, dpi=(dpi, dpi), compression="tiff_lzw")
+    # TIFF horizontal differencing improves lossless LZW compression of the shaded views.
+    canvas.save(
+        tif,
+        dpi=(dpi, dpi),
+        compression="tiff_lzw",
+        tiffinfo={317: 2} if number == "Fig3" else {},
+    )
     assert tif.stat().st_size < 10_000_000
     fig.savefig(
         output / (number + ".pdf"),
+        dpi=320 if number == "Fig3" else plt.rcParams["savefig.dpi"],
         metadata={
             "Creator": "Study display scripts",
             "CreationDate": None,

@@ -39,7 +39,7 @@ def inventory():
 
 
 def checked_views(source):
-    """Resolve the two optional illustration inputs against their archived digests."""
+    """Check the 20 optional full-resolution inputs against their archived digests."""
     source = source.resolve()
     with (ROOT / "VIEW_CHECKSUMS.csv").open(encoding="utf8", newline="") as stream:
         rows = list(csv.DictReader(stream))
@@ -111,6 +111,8 @@ def run(args):
     metadata = json.loads((ROOT / "release.json").read_text(encoding="utf8"))
     if not metadata["timed_trials"]:
         print("INTERIM verification only. Timed-trial results are not included.")
+    if metadata.get("embedded_panels") != 20:
+        raise ValueError("The compact release must contain all 20 panel inputs")
     views = checked_views(args.views) if args.views is not None else {}
     if args.verify_only:
         return
@@ -178,6 +180,8 @@ def run(args):
             )
         times[name] = round(perf_counter() - t, 2)
 
+    if not args.no_plots and not views:
+        script("r1_panels")
     script("20_r1_reference", "--out", "results/expA_f1/analysis_p1")
     if not args.quick:
         script("20_r1_geometry", "--geometry", out / "generated", "--cores", args.cores)
@@ -203,20 +207,21 @@ def run(args):
             "--out",
             out / "figures",
             "--select",
-            "123" if views else "12",
+            "123",
         )
         script(
             "19_r1_plates",
             "--out",
             out / "supporting",
             "--select",
-            "1234567" if views else "134567",
+            "1234567",
         )
     ver = compare_tables(runroot, rows, args.quick)
     record = dict(
         seconds=times,
         checked_csv_rows=ver,
         verified_views=len(views),
+        restored_panels=20 if not args.no_plots and not views else 0,
         generated_files={},
     )
     if not args.quick:
@@ -258,7 +263,7 @@ if __name__ == "__main__":
     p.add_argument(
         "--views",
         type=Path,
-        help="Optional results/renders3d directory from the full archive for Fig 3 and S2 Fig",
+        help="Optionally reproject the original Blender renders instead of restoring the included panels",
     )
     a = p.parse_args()
     if not a.dry_run:

@@ -15,6 +15,8 @@ import io
 import json
 import zipfile
 
+import r1_panels
+
 R = Path("results")
 RULES = {
     "corpus/corpus_units.csv": "unit_key source group_id nia_m2 n_rooms has_kitchen_dining include in_expA_sample",
@@ -53,10 +55,12 @@ INPUTS = """
 SCALARS = """bands overlap selection exclusion older crossings agreement effects curves bootstrap
     burden weights mutations crossings_precision m2 m2_agreement m2_ranges bedroom_cohort
     bedroom_convergence generated_grids grid_overlap""".split()
-TIMED = "h2_quality h2_seed h2_agreement h2 c2 e2_pairs e2 i2 storage_diagnostics".split()
+TIMED = (
+    "h2_quality h2_seed h2_agreement h2 c2 e2_pairs e2 i2 storage_diagnostics".split()
+)
 CODE = """06_revision 12_make_figures 17_r1_stats 17_r1_trials 17_r1_mutate 18_r1_hk 18_r1_weights
     18_r1_inputs 18_r1_inference 18_r1_precision 19_r1_summaries 19_r1_criterion 19_r1_supplement 19_r1_tables
-    19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_geometry 20_r1_reference 20_r1_support 21_r1_timed r1_production r1_release_run""".split()
+    19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_geometry 20_r1_reference 20_r1_support 21_r1_timed r1_panels r1_production r1_release_run""".split()
 
 
 def select(path, columns):
@@ -101,7 +105,7 @@ def source_views():
 
 
 def external_checksums():
-    """Identify the original Blender output without repackaging the images."""
+    """Identify the full-resolution Blender views used to produce the display panels."""
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
     writer.writerow(["path", "bytes", "sha256"])
@@ -171,15 +175,18 @@ def release(out: Path, interim: bool = False) -> None:
     ]:
         add(name, "readme", (Path("docs/r1_dataset") / name).read_bytes())
     add("LICENSE", "readme")
-    add("VIEW_CHECKSUMS.csv", "readme", external_checksums())
+    add("VIEW_CHECKSUMS.csv", "input", external_checksums())
+    for member, payload in r1_panels.package(R / "renders3d", source_views()):
+        add(member, "input", payload)
     record = dict(
-        format=1,
+        format=2,
         timed_trials=not interim,
         primary_layouts=31428,
         cases=10476,
         retained=2619,
-        article_figures=[1, 2, 4, 5, 6, 7],
-        external_views=["Fig 3", "S2 Fig"],
+        article_figures=[1, 2, 3, 4, 5, 6, 7],
+        embedded_panels=20,
+        panels_for=["Fig 3", "S2 Fig"],
         trial_jobs=0 if interim else 7440,
     )
     add("release.json", "readme", (json.dumps(record, indent=2) + "\n").encode())
