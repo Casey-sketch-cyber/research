@@ -168,6 +168,25 @@ class Index:
                 "I/L", "d2_criterion", "cohort adjusted outcome", "compared",
                 "eligible n_ge2 n_lt2 ge2 lt2 difference lo hi draws",
             )
+            self.section(
+                "Grouping similar ResPlan records",
+                "Side 0 resamples records separately. Sides 128 and 64 resample connected "
+                "components at the two raster resolutions. Only D2 grouping changes in the "
+                "observed cluster checks. The bedroom diagnostic draws whole groups before "
+                "forming the two sides of the criterion, even in the singleton control. "
+                "Only draws retaining both sides in every required band count as valid. "
+                "Intervals are withheld below 1,600 valid draws. These are sensitivity "
+                "calculations, not site identifiers or new primary tests.",
+            )
+            p("I", "group_counts", "side", "n", "pairs links groups multiple linked marked_linked largest")
+            p(
+                "H2", "group_contrasts", "side h contrast", "n",
+                "mean cluster_seed_lo cluster_seed_hi shift_lo shift_hi cluster_gate cluster_seed_holm",
+            )
+            p(
+                "L", "group_criterion", "side adjusted outcome", "compared",
+                "difference valid draws lo hi",
+            )
         self.section(
             "Screening sensitivity",
             "All-fail shares use all selected observed plans. The repair scenario also counts each remaining screen failure as inadequate.",

@@ -138,6 +138,76 @@ omit_augmented True S1 | eligible=868, n_ge2=608, n_lt2=254, ge2=0.99640523, lt2
 omit_augmented True S2 | eligible=868, n_ge2=608, n_lt2=254, ge2=0.996737911, lt2=0.991268967, difference=0.00546894308, lo=-0.000174518261, hi=0.0121491625, draws=2000 | 862 | `results/r1/d2_criterion.csv` | I/L
 omit_augmented True S0_sleep | eligible=868, n_ge2=608, n_lt2=254, ge2=0.982173185, lt2=0.95605613, difference=0.0261170543, lo=0.00108388815, hi=0.0539872403, draws=2000 | 862 | `results/r1/d2_criterion.csv` | I/L
 
+## Grouping similar ResPlan records
+
+Side 0 resamples records separately. Sides 128 and 64 resample connected components at the two raster resolutions. Only D2 grouping changes in the observed cluster checks. The bedroom diagnostic draws whole groups before forming the two sides of the criterion, even in the singleton control. Only draws retaining both sides in every required band count as valid. Intervals are withheld below 1,600 valid draws. These are sensitivity calculations, not site identifiers or new primary tests.
+
+Quantity | Value with interval where available | n | Source file | Analysis ID
+---|---|---:|---|---
+0 | pairs=0, links=0, groups=873, multiple=0, linked=0, marked_linked=0, largest=1 | 873 | `results/r1/group_counts.csv` | I
+128 | pairs=380628, links=34, groups=841, multiple=29, linked=61, marked_linked=2, largest=3 | 873 | `results/r1/group_counts.csv` | I
+64 | pairs=380628, links=35, groups=841, multiple=29, linked=61, marked_linked=2, largest=4 | 873 | `results/r1/group_counts.csv` | I
+0 H1 form | mean=0.0084997278, cluster_seed_lo=0.0067515359, cluster_seed_hi=0.010374177, shift_lo=-0.00514474986, shift_hi=0.0038557708, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H1 time | mean=0.000150526466, cluster_seed_lo=-0.000102500221, cluster_seed_hi=0.000411442938, shift_lo=-0.00162513391, shift_hi=-0.000102573035, cluster_gate=False, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H1 total | mean=0.00865025426, cluster_seed_lo=0.00682790847, cluster_seed_hi=0.0106627916, shift_lo=-0.00594704849, shift_hi=0.00324673755, cluster_gate=True, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H2 form | mean=0.0107232739, cluster_seed_lo=0.0086931818, cluster_seed_hi=0.0128258568, shift_lo=-0.00999638979, shift_hi=0.00296230824, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H2 time | mean=7.29474414e-05, cluster_seed_lo=-9.05909095e-05, cluster_seed_hi=0.000266299229, shift_lo=-0.00130680131, shift_hi=0, cluster_gate=False, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H2 total | mean=0.0107962213, cluster_seed_lo=0.00874588058, cluster_seed_hi=0.0128676644, shift_lo=-0.0106232685, shift_hi=0.00264967367, cluster_gate=True, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H3 form | mean=0.0129853193, cluster_seed_lo=0.00780077629, cluster_seed_hi=0.0181523689, shift_lo=-0.187796748, shift_hi=-0.104525336, cluster_gate=False, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H3 time | mean=0.0111666393, cluster_seed_lo=0.00895341238, cluster_seed_hi=0.0134397061, shift_lo=-0.00657902517, shift_hi=-0.00124592921, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H3 total | mean=0.0241519586, cluster_seed_lo=0.0187629353, cluster_seed_hi=0.0298883267, shift_lo=-0.192278278, shift_hi=-0.108332847, cluster_gate=False, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H4 form | mean=0.0270608955, cluster_seed_lo=0.0242680658, cluster_seed_hi=0.029897562, shift_lo=-0.00474465331, shift_hi=0.00531070821, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H4 time | mean=0.0017272912, cluster_seed_lo=0.001159101, cluster_seed_hi=0.00246493448, shift_lo=-0.000879140419, shift_hi=8.51549724e-05, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+0 H4 total | mean=0.0287881867, cluster_seed_lo=0.0259561917, cluster_seed_hi=0.0316310884, shift_lo=-0.00549257695, shift_hi=0.00512387779, cluster_gate=True, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H1 form | mean=0.0084997278, cluster_seed_lo=0.00673449681, cluster_seed_hi=0.0103800326, shift_lo=-0.00514474986, shift_hi=0.0038557708, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H1 time | mean=0.000150526466, cluster_seed_lo=-0.000101600094, cluster_seed_hi=0.000420471603, shift_lo=-0.00162513391, shift_hi=-0.000102573035, cluster_gate=False, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H1 total | mean=0.00865025426, cluster_seed_lo=0.00680473441, cluster_seed_hi=0.0106646227, shift_lo=-0.00594704849, shift_hi=0.00324673755, cluster_gate=True, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H2 form | mean=0.0107232739, cluster_seed_lo=0.00891629673, cluster_seed_hi=0.0127661903, shift_lo=-0.00999638979, shift_hi=0.00296230824, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H2 time | mean=7.29474414e-05, cluster_seed_lo=-8.96846874e-05, cluster_seed_hi=0.000252712384, shift_lo=-0.00130680131, shift_hi=0, cluster_gate=False, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H2 total | mean=0.0107962213, cluster_seed_lo=0.00882458059, cluster_seed_hi=0.0127342986, shift_lo=-0.0106232685, shift_hi=0.00264967367, cluster_gate=True, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H3 form | mean=0.0129853193, cluster_seed_lo=0.00764546759, cluster_seed_hi=0.018131937, shift_lo=-0.187796748, shift_hi=-0.104525336, cluster_gate=False, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H3 time | mean=0.0111666393, cluster_seed_lo=0.00909854052, cluster_seed_hi=0.0133939029, shift_lo=-0.00657902517, shift_hi=-0.00124592921, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H3 total | mean=0.0241519586, cluster_seed_lo=0.0185618124, cluster_seed_hi=0.0301315228, shift_lo=-0.192278278, shift_hi=-0.108332847, cluster_gate=False, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H4 form | mean=0.0270608955, cluster_seed_lo=0.0244283038, cluster_seed_hi=0.029758458, shift_lo=-0.00474465331, shift_hi=0.00531070821, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H4 time | mean=0.0017272912, cluster_seed_lo=0.00112209817, cluster_seed_hi=0.00251315422, shift_lo=-0.000879140419, shift_hi=8.51549724e-05, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+128 H4 total | mean=0.0287881867, cluster_seed_lo=0.0260044652, cluster_seed_hi=0.0315424801, shift_lo=-0.00549257695, shift_hi=0.00512387779, cluster_gate=True, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H1 form | mean=0.0084997278, cluster_seed_lo=0.00678372625, cluster_seed_hi=0.01038852, shift_lo=-0.00514474986, shift_hi=0.0038557708, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H1 time | mean=0.000150526466, cluster_seed_lo=-0.000102932487, cluster_seed_hi=0.00041325069, shift_lo=-0.00162513391, shift_hi=-0.000102573035, cluster_gate=False, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H1 total | mean=0.00865025426, cluster_seed_lo=0.00678538407, cluster_seed_hi=0.0105724354, shift_lo=-0.00594704849, shift_hi=0.00324673755, cluster_gate=True, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H2 form | mean=0.0107232739, cluster_seed_lo=0.00881173358, cluster_seed_hi=0.0127437026, shift_lo=-0.00999638979, shift_hi=0.00296230824, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H2 time | mean=7.29474414e-05, cluster_seed_lo=-9.79596464e-05, cluster_seed_hi=0.000264028588, shift_lo=-0.00130680131, shift_hi=0, cluster_gate=False, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H2 total | mean=0.0107962213, cluster_seed_lo=0.00886614682, cluster_seed_hi=0.0127406156, shift_lo=-0.0106232685, shift_hi=0.00264967367, cluster_gate=True, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H3 form | mean=0.0129853193, cluster_seed_lo=0.00736726044, cluster_seed_hi=0.0180577193, shift_lo=-0.187796748, shift_hi=-0.104525336, cluster_gate=False, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H3 time | mean=0.0111666393, cluster_seed_lo=0.00910042781, cluster_seed_hi=0.0134721498, shift_lo=-0.00657902517, shift_hi=-0.00124592921, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H3 total | mean=0.0241519586, cluster_seed_lo=0.0185874855, cluster_seed_hi=0.0299016821, shift_lo=-0.192278278, shift_hi=-0.108332847, cluster_gate=False, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H4 form | mean=0.0270608955, cluster_seed_lo=0.0244611333, cluster_seed_hi=0.0298709121, shift_lo=-0.00474465331, shift_hi=0.00531070821, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H4 time | mean=0.0017272912, cluster_seed_lo=0.00114943232, cluster_seed_hi=0.00246177799, shift_lo=-0.000879140419, shift_hi=8.51549724e-05, cluster_gate=True, cluster_seed_holm=— | 2109 | `results/r1/group_contrasts.csv` | H2
+64 H4 total | mean=0.0287881867, cluster_seed_lo=0.0259902011, cluster_seed_hi=0.0316294842, shift_lo=-0.00549257695, shift_hi=0.00512387779, cluster_gate=True, cluster_seed_holm=0.0019990005 | 2109 | `results/r1/group_contrasts.csv` | H2
+0 False S0 | difference=0.0155352563, valid=2000, draws=2000, lo=0.00458428898, hi=0.0279793021 | 873 | `results/r1/group_criterion.csv` | L
+0 False S1 | difference=0.0133447977, valid=2000, draws=2000, lo=0.00384281302, hi=0.0243416101 | 873 | `results/r1/group_criterion.csv` | L
+0 False S2 | difference=0.00953095105, valid=2000, draws=2000, lo=0.000844320775, hi=0.020223054 | 873 | `results/r1/group_criterion.csv` | L
+0 False S0_sleep | difference=0.0294797615, valid=2000, draws=2000, lo=0.00125661204, hi=0.0579345543 | 873 | `results/r1/group_criterion.csv` | L
+0 True S0 | difference=0.0150995683, valid=1353, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+0 True S1 | difference=0.0124943891, valid=1353, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+0 True S2 | difference=0.0085339993, valid=1353, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+0 True S0_sleep | difference=0.0288154919, valid=1353, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+128 False S0 | difference=0.0155352563, valid=2000, draws=2000, lo=0.00470174707, hi=0.0273020384 | 873 | `results/r1/group_criterion.csv` | L
+128 False S1 | difference=0.0133447977, valid=2000, draws=2000, lo=0.00363413871, hi=0.0237690492 | 873 | `results/r1/group_criterion.csv` | L
+128 False S2 | difference=0.00953095105, valid=2000, draws=2000, lo=0.000777067914, hi=0.019216275 | 873 | `results/r1/group_criterion.csv` | L
+128 False S0_sleep | difference=0.0294797615, valid=2000, draws=2000, lo=0.00219534229, hi=0.0586129006 | 873 | `results/r1/group_criterion.csv` | L
+128 True S0 | difference=0.0150995683, valid=1360, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+128 True S1 | difference=0.0124943891, valid=1360, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+128 True S2 | difference=0.0085339993, valid=1360, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+128 True S0_sleep | difference=0.0288154919, valid=1360, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+64 False S0 | difference=0.0155352563, valid=2000, draws=2000, lo=0.00436942165, hi=0.0278214622 | 873 | `results/r1/group_criterion.csv` | L
+64 False S1 | difference=0.0133447977, valid=2000, draws=2000, lo=0.00373645452, hi=0.0250505109 | 873 | `results/r1/group_criterion.csv` | L
+64 False S2 | difference=0.00953095105, valid=2000, draws=2000, lo=0.000628892946, hi=0.0208189949 | 873 | `results/r1/group_criterion.csv` | L
+64 False S0_sleep | difference=0.0294797615, valid=2000, draws=2000, lo=0.00164264454, hi=0.0602079037 | 873 | `results/r1/group_criterion.csv` | L
+64 True S0 | difference=0.0150995683, valid=1341, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+64 True S1 | difference=0.0124943891, valid=1341, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+64 True S2 | difference=0.0085339993, valid=1341, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+64 True S0_sleep | difference=0.0288154919, valid=1341, draws=2000, lo=—, hi=— | 867 | `results/r1/group_criterion.csv` | L
+
 ## Screening sensitivity
 
 All-fail shares use all selected observed plans. The repair scenario also counts each remaining screen failure as inadequate.

@@ -199,6 +199,7 @@ def run(args):
         script("19_r1_supplement")
         if metadata["timed_trials"]:
             script("26_r1_provenance", "--summaries-only")
+            script("27_r1_groups", "--summaries-only")
     aux = [] if metadata["timed_trials"] else ["--omit-trials"]
     script("19_r1_tables", "--out", out / "tables", *aux)
     script("20_r1_support", "--out", out / "tables")

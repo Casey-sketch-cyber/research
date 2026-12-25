@@ -117,3 +117,21 @@ def test_reject_archive_before_reading(tmp_path):
     p.write_bytes(b"wrong archive")
     with pytest.raises(ValueError, match="Unexpected ResPlan"):
         groups.from_source(p, set())
+
+
+def test_published_group_checks_are_reproducible():
+    groups.main(verify=True)
+    counts = groups.read(groups.R / "group_counts.csv").set_index("side")
+    cases = groups.read(groups.R / "group_criterion.csv")
+    effects = groups.read(groups.R / "group_contrasts.csv")
+    assert set(counts.index) == {0, 64, 128} and counts.n.eq(873).all()
+    for scale in groups.SIDES:
+        c = counts.loc[scale]
+        assert c.pairs == 873 * 872 // 2 and c.links >= c.n - c.groups
+        assert c.linked - c.multiple == c.n - c.groups
+    assert len(cases) == 24 and len(effects) == 36
+    assert effects.groupby(["h", "contrast"])["mean"].nunique().eq(1).all()
+    assert cases.valid.le(cases.draws).all()
+    assert ((cases.valid >= 1600) == (cases.lo.notna() & cases.hi.notna())).all()
+    assert cases.loc[cases.valid < 1600, ["lo", "hi"]].isna().all().all()
+    assert (cases.loc[~cases.adjusted, "valid"] == 2000).all()
