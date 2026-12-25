@@ -150,7 +150,7 @@ def check_rows(j, d):
         assert next(points, None) is None
 
 
-def h2(t, full):
+def h2(t, full, *, publish=True):
     """Summarize production settings, seed spread, paired shifts and combined intervals."""
     cluster_rng = np.random.default_rng(seed)
     rng = np.random.default_rng(seed)
@@ -175,7 +175,8 @@ def h2(t, full):
                 maximum=gaps.max(),
             )
         )
-    save("h2_quality", qual)
+    if publish:
+        save("h2_quality", qual)
     decisions = []
     sds = []
     agreement = []
@@ -237,15 +238,18 @@ def h2(t, full):
                     **extra,
                 )
             )
-    save("h2_seed", sds)
-    save("h2_agreement", agreement)
+    if publish:
+        save("h2_seed", sds)
+        save("h2_agreement", agreement)
     final = pd.DataFrame(decisions)
     p = final.loc[
         (final["pop"] == "observed") & (final.contrast == "total"), "cluster_seed_p"
     ].sort_values()
     assert len(p) == 4
     final.loc[p.index, "cluster_seed_holm"] = (p * np.arange(4, 0, -1)).cummax().clip(upper=1)
-    save("h2", final)
+    if publish:
+        save("h2", final)
+    return final
 
 
 def c2(t):
@@ -451,6 +455,33 @@ def storage_discrepancies(ledger):
     return rows
 
 
+def score_frame():
+    """Return one paired record per retained plan and household."""
+    full = (
+        pd.read_csv(
+            "results/expA_f1/solutions.csv", low_memory=False, float_precision="round_trip"
+        )
+        .pivot(
+            index=["unit_key", "source", "nia_m2", "household"],
+            columns="strategy",
+            values="fci_validator",
+        )
+        .reset_index()
+    )
+    groups = pd.read_csv("results/corpus/expA_sample.csv").set_index("unit_key").group_id
+    full["group_id"] = full.unit_key.map(groups)
+    assert full.group_id.notna().all()
+    full["pop"] = np.where(full.source == "D3", "generated", "observed")
+    full["cell"] = (
+        full.source
+        + "_"
+        + pd.cut(
+            full.nia_m2.round(6), [8, 20, 30, 40, 51], labels=[8, 20, 30, 40], right=False
+        ).astype(str)
+    )
+    return full
+
+
 def infer(t):
     """Repeat all summaries from released scalar trial records."""
     assert t.validated.all() and not t.duplicated(["id", "stage", "strategy", "extra"]).any()
@@ -468,29 +499,8 @@ def infer(t):
     recovered = pd.read_csv(out / "repair.csv").recovered.sum()
     assert t[t.kind == "I"].unit_key.nunique() == recovered
     assert len(t[t.kind == "I"]) == 12 * recovered
-    full = (
-        pd.read_csv(
-            "results/expA_f1/solutions.csv", low_memory=False, float_precision="round_trip"
-        )
-        .pivot(
-            index=["unit_key", "source", "nia_m2", "household"],
-            columns="strategy",
-            values="fci_validator",
-        )
-        .reset_index()
-    )
-    groups = pd.read_csv("results/corpus/expA_sample.csv").set_index("unit_key").group_id
-    full["group_id"] = full.unit_key.map(groups)
-    assert full.group_id.notna().all()
-    for a in (full, t):
-        a["pop"] = np.where(a.unit_key.str.startswith("D3"), "generated", "observed")
-    full["cell"] = (
-        full.source
-        + "_"
-        + pd.cut(
-            full.nia_m2.round(6), [8, 20, 30, 40, 51], labels=[8, 20, 30, 40], right=False
-        ).astype(str)
-    )
+    full = score_frame()
+    t["pop"] = np.where(t.unit_key.str.startswith("D3"), "generated", "observed")
     h2(t[t.kind == "H"], full)
     c2(t)
     e2(t[t.kind == "E"])
