@@ -70,7 +70,31 @@ def compare(frozen, candidate, meta):
     return rows, failures
 
 
-def run(paths, out, digest):
+def screen_counts(ledger, check, selected, digest):
+    """Require the same selected keys, empty-screen decisions and all raster layers."""
+    base = ledger.sort_values("unit_key").reset_index(drop=True)
+    result = check.sort_values("unit_key").reset_index(drop=True)
+    if set(base.unit_key) != selected or set(result.unit_key) != selected:
+        raise ValueError("Screening sample differs from the manifest")
+    if not base.unit_key.is_unique or not result.unit_key.is_unique:
+        raise ValueError("Duplicate screening keys")
+    if not result.matched.eq(True).all() or not result.config_hash.eq(digest).all():
+        raise ValueError("Unverified screening record")
+    for column in ("unit_key", "source", "reason", "matched", "raster_sha256", "config_hash"):
+        if not base[column].equals(result[column]):
+            raise ValueError(f"Disagreement in screen ledger field {column}")
+    return {
+        name: dict(
+            screened=len(frame),
+            screened_exclusions=int(frame.reason.ne("evaluable").sum()),
+            screened_masks_matching=len(frame),
+            screened_polygon_matches=int(frame.polygon_match.eq(True).sum()),
+        )
+        for name, frame in result.groupby("source")
+    }
+
+
+def run(paths, out, digest, screens=False):
     """Report all builds separately. Never combine the best matches across systems."""
     def load(root):
         return pd.read_csv(root / "corpus_units.csv", low_memory=False, float_precision="round_trip")
@@ -82,7 +106,19 @@ def run(paths, out, digest):
         meta = json.loads((folder / "conversion.json").read_text(encoding="utf8"))
         if meta["config_hash"] != digest:
             raise ValueError("Rebuild differs from the specified analysis configuration")
-        counts, failures = compare(frozen, load(folder), meta)
+        converted = load(folder)
+        counts, failures = compare(frozen, converted, meta)
+        if screens:
+            checks = screen_counts(
+                pd.read_csv("results/r1/raster_checks.csv"),
+                pd.read_csv(folder / "cache_screens.csv"),
+                set(converted.loc[converted.in_expA_sample, "unit_key"]),
+                digest,
+            )
+            for item in counts:
+                item.update(checks[item["source"]])
+                if item["screened"] != item["selected"]:
+                    raise ValueError("Inconsistent number of screened units")
         rows.extend(counts)
         exceptions.extend(failures)
     summary = pd.DataFrame(rows)
@@ -102,7 +138,11 @@ if __name__ == "__main__":
     parser = prepare_cli(__doc__)
     parser.add_argument("build", nargs="+", type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument(
+        "--screens", action="store_true",
+        help="Also check the full sample from 18_r1_inputs.py --from-cache on each platform",
+    )
     args = parser.parse_args()
     _, digest, _ = start_run(args, "22_portability")
     if not args.dry_run:
-        run(args.build, args.out, digest)
+        run(args.build, args.out, digest, args.screens)

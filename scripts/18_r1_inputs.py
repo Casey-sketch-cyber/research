@@ -72,8 +72,62 @@ def inspect(job) -> dict:
     )
 
 
+def converted_units(root: Path, keys: list[str], digest: str) -> dict[str, str]:
+    """Stream the completed conversion caches on the system that produced them."""
+    import platform
+
+    import shapely
+
+    folder = root / "results/corpus"
+    meta = json.loads((folder / "conversion.json").read_text(encoding="utf8"))
+    runtime = {
+        "system": platform.system(),
+        "python": platform.python_version(),
+        "numpy": np.__version__,
+        "pandas": pd.__version__,
+        "shapely": shapely.__version__,
+        "geos": shapely.geos_version_string,
+        "config_hash": digest,
+    }
+    for k, value in runtime.items():
+        if meta[k] != value:
+            raise ValueError(f"Conversion environment mismatch in {k}")
+    roster = pd.read_csv(
+        folder / "corpus_units.csv", usecols=["unit_key", "source", "in_expA_sample"]
+    )
+    selected = set(roster.loc[roster.in_expA_sample, "unit_key"])
+    if not roster.unit_key.is_unique or selected != set(keys) or len(keys) != meta["selected"]:
+        raise ValueError("Conversion sample changed")
+    code = meta["conversion_code_hash"]
+    path = root / "data/interim/corpus" / f"{digest[:12]}_{code[:12]}"
+    data = {}
+    for name, rows in roster.groupby("source"):
+        if name not in {"D1", "D2", "D3"}:
+            raise ValueError("Unknown conversion source")
+        info = json.loads((path / f"{name}.done.json").read_text(encoding="utf8"))
+        if (info["source"], info["config_hash"], info["code_hash"], info["records"]) != (
+            name, digest, code, len(rows)
+        ):
+            raise ValueError("Unverified source cache")
+        remaining = set(rows.unit_key)
+        with (path / f"{name}.jsonl").open("rb") as stream:
+            for line in stream:
+                obj = json.loads(line)["unit"]
+                key = obj["unit_key"]
+                if key not in remaining or obj["source"] != name:
+                    raise ValueError("Duplicate or unexpected key in source cache")
+                remaining.remove(key)
+                if key in selected:
+                    data[key] = json.dumps(obj, allow_nan=False)
+        if remaining:
+            raise ValueError("Incomplete source cache")
+    if set(data) != selected or len(roster) != meta["n"]:
+        raise ValueError("Missing conversion records")
+    return data
+
+
 def main(args, digest: str) -> None:
-    """Read archived units only for ledger creation, otherwise use rebuilt parquet."""
+    """Check rebuilt plans against the ledger, or initialize it from the original archive."""
     root = args.root
     sample = pd.read_csv("results/corpus/expA_sample.csv")
     e = pd.read_csv("results/expA/evaluability.csv")
@@ -94,10 +148,14 @@ def main(args, digest: str) -> None:
     else:
         frozen = pd.read_csv(ledger)
         assert frozen.unit_key.tolist() == keys and frozen.config_hash.eq(digest).all()
-        table = pd.read_parquet(
-            root / "data/processed/corpus_units.parquet", columns=["unit_key", "unit_json"]
-        )
-        values = table.set_index("unit_key", verify_integrity=True).loc[keys, "unit_json"].to_dict()
+        if args.from_cache:
+            values = converted_units(root, keys, digest)
+        else:
+            table = pd.read_parquet(
+                root / "data/processed/corpus_units.parquet", columns=["unit_key", "unit_json"]
+            )
+            idx = table.set_index("unit_key", verify_integrity=True)
+            values = idx.loc[keys, "unit_json"].to_dict()
         reference = frozen.set_index("unit_key").raster_sha256.to_dict()
     tasks = [
         (
@@ -115,9 +173,12 @@ def main(args, digest: str) -> None:
     else:
         # This diagnostic flag never converts a polygon discrepancy into an exact match.
         assert frame.raster_sha256.equals(frozen.raster_sha256)
-        for k in keys:
-            write_json(target(k), Unit.from_dict(json.loads(values[k])).to_dict())
-        frame.to_csv(root / "verified_public.csv", index=False)
+        if args.from_cache:
+            frame.to_csv(root / "results/corpus/cache_screens.csv", index=False)
+        else:
+            for k in keys:
+                write_json(target(k), Unit.from_dict(json.loads(values[k])).to_dict())
+            frame.to_csv(root / "verified_public.csv", index=False)
     print(
         frame.groupby("source")
         .agg(units=("matched", "size"), masks=("matched", "sum"), polygons=("polygon_match", "sum"))
@@ -128,8 +189,13 @@ def main(args, digest: str) -> None:
 if __name__ == "__main__":
     parser = prepare_cli(__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
         "--record", action="store_true", help="Create reference from verified archived units"
+    )
+    source.add_argument(
+        "--from-cache", action="store_true",
+        help="Check manifest-only conversion on its original system without creating solve inputs",
     )
     parser.add_argument("--cores", type=int, default=2)
     args = parser.parse_args()

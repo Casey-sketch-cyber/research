@@ -56,3 +56,73 @@ def test_roster_and_configuration_must_be_identical():
     with pytest.raises(ValueError, match="counts"):
         audit.compare(frame, frame, dict(meta, n=4))
     assert audit.compare(frame, frame, meta)[1] == []
+
+
+def test_cache_screen_checks_exclusions_and_masks():
+    base = pd.DataFrame({
+        "unit_key": ["x", "y"], "source": ["D1", "D1"],
+        "reason": ["evaluable", "disconnected"], "matched": [True, True],
+        "polygon_match": [True, True], "raster_sha256": ["a", "b"],
+        "config_hash": ["c", "c"],
+    })
+    keys = set(base.unit_key)
+    changed = base.copy()
+    changed.loc[1, "polygon_match"] = False
+    stats = audit.screen_counts(base, changed.iloc[::-1], keys, "c")["D1"]
+    assert stats == {
+        "screened": 2, "screened_exclusions": 1,
+        "screened_masks_matching": 2, "screened_polygon_matches": 1,
+    }
+    for column, value in [
+        ("reason", "evaluable"), ("raster_sha256", "a"), ("unit_key", "x"),
+        ("matched", False), ("config_hash", "wrong"), ("source", "D3")
+    ]:
+        one = changed.copy()
+        one.loc[1, column] = value
+        with pytest.raises(ValueError):
+            audit.screen_counts(base, one, keys, "c")
+    with pytest.raises(ValueError, match="Duplicate"):
+        audit.screen_counts(base, pd.concat([base, base]), keys, "c")
+
+
+def test_cache_inputs_require_identical_roster_and_environment(tmp_path):
+    import json
+    import platform
+    import numpy as np
+    import shapely
+
+    inputs = import_module("18_r1_inputs")
+    folder = tmp_path / "results/corpus"
+    folder.mkdir(parents=True)
+    cache = tmp_path / "data/interim/corpus/c_v"
+    cache.mkdir(parents=True)
+    desc = dict(
+        system=platform.system(), python=platform.python_version(), numpy=np.__version__,
+        pandas=pd.__version__, shapely=shapely.__version__, geos=shapely.geos_version_string,
+        config_hash="c", conversion_code_hash="v", selected=1, n=2,
+    )
+    (folder / "conversion.json").write_text(json.dumps(desc))
+    roster = pd.DataFrame({
+        "unit_key": ["a", "b"], "source": ["D1", "D1"], "in_expA_sample": [True, False]
+    })
+    roster.to_csv(folder / "corpus_units.csv", index=False)
+    done = dict(source="D1", config_hash="c", code_hash="v", records=2)
+    (cache / "D1.done.json").write_text(json.dumps(done))
+    data = cache / "D1.jsonl"
+
+    def make(ids):
+        data.write_text("\n".join(
+            json.dumps({"unit": {"unit_key": k, "source": "D1"}}) for k in ids
+        ))
+
+    make(["b", "a"])
+    values = inputs.converted_units(tmp_path, ["a"], "c")
+    assert list(values) == ["a"] and json.loads(values["a"])["unit_key"] == "a"
+    with pytest.raises(ValueError, match="sample"):
+        inputs.converted_units(tmp_path, ["b"], "c")
+    with pytest.raises(ValueError, match="environment"):
+        inputs.converted_units(tmp_path, ["a"], "z")
+    for bad_ids in [["a"], ["a", "a"], ["x", "a"]]:
+        make(bad_ids)
+        with pytest.raises(ValueError):
+            inputs.converted_units(tmp_path, ["a"], "c")
