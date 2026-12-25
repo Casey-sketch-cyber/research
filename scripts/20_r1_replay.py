@@ -77,6 +77,8 @@ def compare_tables(directory, rows, quick):
                 "sample_allocation.csv",
                 "site_cap.csv",
                 "entrance_recovery.csv",
+                "matched_scores.csv",
+                "matched_status.csv",
             }
         ):
             continue
@@ -198,6 +200,8 @@ def run(args):
     script("19_r1_tables", "--out", out / "tables", *aux)
     script("20_r1_support", "--out", out / "tables")
     if metadata["timed_trials"]:
+        pool = ["--pool"] if metadata.get("supplemental_jobs", 0) else []
+        script("23_r1_matched", *pool)
         optional = [] if args.no_plots else ["--art", out / "supporting"]
         script("21_r1_timed", "--out", out / "tables", *optional)
     if not args.no_plots:

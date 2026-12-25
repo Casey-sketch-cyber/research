@@ -21,7 +21,7 @@ import r1_panels
 R = Path("results")
 RULES = {
     "corpus/corpus_units.csv": "unit_key source group_id nia_m2 n_rooms has_kitchen_dining include in_expA_sample",
-    "expA_f1/solutions.csv": "unit_key source nia_m2 household strategy fci_validator tb validator_pass status solve_time_s at_proved_bound",
+    "expA_f1/solutions.csv": "unit_key source nia_m2 household strategy fci_validator tb validator_pass status solve_time_s at_proved_bound main_original_fci",
     "ablations/cases.csv": "unit_key source nia_m2 household strategy ablation value sample fci_validator tb validator_pass structural_unreachable budget_s solver_workers resolution_m anchor_stride_m",
     "g3/area_summary.csv": "pooling reference_pooling household stratum area_bin_lo area_bin_hi n_units all_pair_median_delta_ea_lower_m2 all_pair_median_delta_ea_upper_m2 all_pair_median_delta_ea_lower_pct_nia all_pair_median_delta_ea_upper_pct_nia",
     "ablations/summary.csv": "ablation value sample household adequate_S0 adequate_S2 mean_fci_S2 mean_form_effect mean_time_effect median_saving_m2 n_identified_positive change_median_saving_m2 paired_mean_fci_S2_change",
@@ -61,7 +61,7 @@ TIMED = (
 )
 CODE = """06_revision 12_make_figures 17_r1_stats 17_r1_trials 17_r1_mutate 18_r1_hk 18_r1_weights
     18_r1_inputs 18_r1_inference 18_r1_precision 19_r1_summaries 19_r1_criterion 19_r1_supplement 19_r1_tables
-    19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_geometry 20_r1_reference 20_r1_support 21_r1_timed r1_panels r1_production r1_release_run""".split()
+    19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_geometry 20_r1_reference 20_r1_support 21_r1_timed 23_r1_matched 24_r1_concurrency r1_panels r1_production r1_release_run""".split()
 
 
 def select(path, columns):
@@ -134,6 +134,7 @@ def source_guide(guide: bytes, source_commit: str | None) -> bytes:
 
 def release(out: Path, interim: bool = False, source_commit: str | None = None) -> None:
     guide = source_guide(Path("docs/r1_dataset/README.md").read_bytes(), source_commit)
+    has_pool = not interim and (R / "r1/pool_trials.csv.gz").is_file()
     if out.exists():
         raise FileExistsError(out)
     out.parent.mkdir(exist_ok=True, parents=True)
@@ -168,17 +169,20 @@ def release(out: Path, interim: bool = False, source_commit: str | None = None) 
     for name in SCALARS:
         add(R / "r1" / (name + ".csv"), "recompute")
     for p in sorted((R / "r1/display").glob("*.csv")):
-        if interim and p.name == "entrance_recovery.csv":
+        if interim and p.name in {"entrance_recovery.csv", "matched_scores.csv", "matched_status.csv"}:
             continue
         add(p, "recompute")
     if not interim:
         for filename in (
             "trials2.csv.gz",
+            "matched_archive.csv.gz",
             "storage_correction.csv",
             "conversion_platforms.csv",
             "conversion_exceptions.csv",
         ):
             add(R / "r1" / filename, "input")
+        if has_pool:
+            add(R / "r1/pool_trials.csv.gz", "input")
         for name in TIMED:
             add(R / "r1" / (name + ".csv"), "recompute")
     add("reproduce.py", "readme", Path("scripts/20_r1_replay.py").read_bytes())
@@ -205,6 +209,7 @@ def release(out: Path, interim: bool = False, source_commit: str | None = None) 
         embedded_panels=20,
         panels_for=["Fig 3", "S2 Fig"],
         trial_jobs=0 if interim else 7440,
+        supplemental_jobs=960 if has_pool else 0,
     )
     add("release.json", "readme", (json.dumps(record, indent=2) + "\n").encode())
     stream = io.StringIO()

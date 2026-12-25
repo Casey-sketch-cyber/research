@@ -110,7 +110,7 @@ class Index:
                 "conversion_platforms",
                 "system source",
                 "units",
-                "matched selected selected_matched area_mismatch hash_mismatch sample_changed",
+                "matched selected selected_matched area_mismatch hash_mismatch sample_changed screened screened_exclusions screened_masks_matching screened_polygon_matches",
                 prefix="Independent conversion",
             )
         for f in ["corpus", "sample", "screen", "production", "hk"]:
@@ -327,6 +327,26 @@ class Index:
             "strategy cap mult workers",
             "n",
             "valid optimal primary_bound gaps q25 median q75 p95 maximum",
+        )
+        self.section(
+            "RQ1 · The same units across computing runs",
+            "The archived layouts and all repeats are matched by unit. Rows marked repeat use the H2 dispatch limits. Rows marked limited use the smaller historical job pools. Standardized values use the production shares of the source and size cells. Other summaries are unweighted. Search status belongs to the target search and the accepted score can come from a different strategy after revalidation. A shift of zero can arise when no sampled unit shows an effect. These diagnostics do not alter the search rule.",
+        )
+        p(
+            "H2 supplementary",
+            "display/matched_scores",
+            "pop h run mult seed metric",
+            "n",
+            "positive exact lower higher mean standardized mean_difference mean_absolute_difference",
+            subset=lambda d: d.final,
+        )
+        p(
+            "H2 supplementary",
+            "display/matched_status",
+            "pop h run mult seed budget strategy",
+            "n",
+            "timeout_incumbent at_time_limit at_round_limit incumbent_at_time_limit incumbent_early_round_limit incumbent_other primary_exit zero_iterations with_objective no_objective_timeout shared optimal median_seconds",
+            subset=lambda d: d.final,
         )
         self.section(
             "RQ1 · Schedule perturbations",
@@ -583,6 +603,85 @@ def interpretation():
         "",
         f"Replacing unit draws with cluster draws while retaining the seed deviations changed {int(extra.sum())} of the {len(data)} decisions. The main rule uses the unit-plus-seed interval. The adjusted cluster tests cover the four observed totals. See `h2.csv`, `h2_seed.csv`, `h2_quality.csv` and `h2_agreement.csv`.",
     ]
+    v = read("display/matched_scores")
+    q = v[v.final & (v["pop"] == "observed") & (v.h == "H3") & (v.seed == v.seed.min())]
+    m = q.pivot(index=["run", "mult"], columns="metric", values="standardized")
+    sentences += [
+        "",
+        "### Matching the same plans",
+        "",
+        "The table follows the same 200 observed plans under the couple schedule with the project seed. The means use the source-by-area proportions of all 2,109 observed plans. They differ from the unweighted agreement measures and from the means measured directly on the full sample.",
+        "",
+        "Run | S0 | S1 | S2 | Total | Form | Time",
+        "---|---:|---:|---:|---:|---:|---:",
+    ]
+    for (name, mult), row in m.iterrows():
+        values = " | ".join(f"{row[k]:.5f}" for k in ("S0", "S1", "S2", "total", "form", "time"))
+        sentences.append(f"{name.capitalize()} {mult}× | {values}")
+    change = m.loc[("repeat", 4)] - m.loc[("repeat", 1)]
+    g = v[v.final & (v["pop"] == "generated") & (v.metric == "time") & v.h.isin(["H1","H2"]) & (v.run != "limited")]
+    assert len(g) == 12 and g.n.eq(40).all() and g.positive.eq(0).all()
+    sentences += [
+        "",
+        f"The 4× minus 1× shift in the observed couple total ({change.total:+.5f}) arises because S0 changed by {change.S0:+.5f} while S2 changed by {change.S2:+.5f}. A narrow seed interval cannot account for that systematic change. Elapsed time is a resource limit and does not equalize work across machines or simultaneous jobs.",
+        "",
+        "For both single-person schedules on generated shells, the full-sample time contrast passes the numerical rule. The 40 sampled shells showed no positive time contrast in the archive or in any of the five planned H2 repeats. The zero shift is therefore uninformative about the stability of a positive contrast. See `display/matched_scores.csv` and `display/matched_status.csv` for both stages. All the matched comparisons are exploratory.",
+    ]
+    project_seed = int(v.seed.min())
+    keys = ["run", "mult"]
+    keys_status = [
+        "n", "at_time_limit", "timeout_incumbent", "incumbent_at_time_limit",
+        "incumbent_early_round_limit", "incumbent_other",
+    ]
+    states = read("display/matched_status")
+    s = states[
+        states.final & states["pop"].eq("observed") & states.h.eq("H3")
+        & states.seed.eq(project_seed) & states.strategy.eq("S0")
+    ].groupby(keys)[keys_status].sum()
+    assert s.index.equals(m.index) and s.n.eq(200).all()
+    assert s[keys_status[3:]].sum(axis=1).eq(s.timeout_incumbent).all()
+    sentences += [
+        "",
+        "Static searches for the couple schedule, counted without weights across the same 200 observed plans. All rows refer to the F1 search. A search at its cap may produce a new layout. Conversely the raw label `TIMEOUT_WITH_INCUMBENT` also occurs when the iteration limit is reached first.",
+        "",
+        "Run | At clock limit, any status | Retained incumbent | Of these, at clock limit | Earlier 30th round | Other",
+        "---|---:|---:|---:|---:|---:",
+    ]
+    for (name, mult), row in s.iterrows():
+        values = " | ".join(str(int(row[k])) for k in keys_status[1:])
+        sentences.append(f"{name.capitalize()} {mult}× | {values}")
+    sentences += [
+        "",
+        "Elapsed time within 0.1 s of the cap or above counts as reaching the clock limit. When the same run also reached the 30th round it is counted in the clock column only. See the diagnostic tables for each size class, including earlier search stages.",
+    ]
+    if ("limited", 1) in m.index:
+        params = v[v.final & v.seed.eq(project_seed) & v.mult.eq(1)]
+        side = params.pivot(index=["pop", "h", "metric"], columns="run", values="standardized")
+        assert side.shape == (48, 3) and not side.isna().any().any()
+        assert set(side.columns) == {"archived", "repeat", "limited"}
+        sentences += [
+            "",
+            "### Exploratory comparison at equal nominal time limits",
+            "",
+            "Archived refers to the original production scores. Repeat refers to the H2 experiment with up to 16 small or 64 large concurrent jobs. Limited uses the same revision host and reduces the pool sizes to 3 and 14, the production settings. All three columns use the project seed and the 1× cap, matched within each sample and standardized by source and area. The last column compares the two runs on the revision host.",
+            "",
+            "Sample | Schedule | Contrast | Archived | Repeat | Limited | Limited minus repeat",
+            "---|---|---|---:|---:|---:|---:",
+        ]
+        for pop in ["observed", "generated"]:
+            for h, label in NAMES.items():
+                for metric in ("total", "form", "time"):
+                    one = side.loc[(pop, h, metric)]
+                    values = " | ".join(f"{one[k]:.5f}" for k in ("archived", "repeat", "limited"))
+                    delta = one["limited"] - one["repeat"]
+                    sentences.append(f"{pop} | {label} | {metric} | {values} | {delta:+.5f}")
+        diff = m.loc[("limited", 1)] - m.loc[("repeat", 1)]
+        sentences += [
+            "",
+            f"In the observed couple subset, moving to smaller pools changed S0 by {diff.S0:+.5f}, S1 by {diff.S1:+.5f} and S2 by {diff.S2:+.5f}. The total changed by {diff.total:+.5f} and the time contrast by {diff.time:+.5f}.",
+            "",
+            "The additional run was specified after examining the scheduled H2 results. One repeat at each pool size cannot isolate the effect of contention from other changes in host load or scheduling. No archived estimate, seed distribution, time comparison or decision was replaced. The raw additional records are in `pool_trials.csv.gz`.",
+        ]
     schedules = read("c2").query("changed")
     assert len(schedules) == 50
     sentences += ["", "### C2 · Schedule changes", ""]
@@ -590,8 +689,13 @@ def interpretation():
         large = g.iloc[g.change.abs().to_numpy().argmax()]
         row, strategy = g[["S0_change", "S1_change", "S2_change"]].abs().stack().idxmax()
         peak = g.loc[row]
+        assert large.scenario == "night1.25" and peak.scenario == "storage1.5"
+        p0, p1 = (100 * peak[strategy[:2] + "_" + x] for x in ("base", "rate"))
         sentences.append(
-            f"In the {pop} subset, the largest absolute change in mean total effect was {large.change:+.5f} for {NAMES[large.h]} ({large.scenario}). The greatest absolute shift in the adequate share was {100*peak[strategy]:+.2f} percentage points for {NAMES[peak.h]} under {strategy[:2]} ({peak.scenario}). These are signed changes for the sampled units."
+            f"Among the {int(large.n)} {pop} dwellings, extending the night by 25% gave the largest absolute change in the mean total contrast. "
+            f"For the {NAMES[large.h]} schedule the mean went from {large.base:.5f} to {large.total:.5f} ({large.change:+.5f}). "
+            f"The largest change in the adequate share occurred when storage demand rose by half. Under {strategy[:2]} for the {NAMES[peak.h]} schedule, "
+            f"the share went from {p0:.2f}% to {p1:.2f}% ({100*peak[strategy]:+.2f} percentage points)."
         )
         sentences.append("")
     sentences.append(
@@ -600,9 +704,13 @@ def interpretation():
     sentences += ["", "### E2 · Same-plan area increments", ""]
     for v in read("e2").itertuples():
         rho = "undefined" if pd.isna(v.rho) else f"{v.rho:.3f}"
-        line = f"For {NAMES[v.h]}, {v.matched} of {v.n} cases reached the target and {v.censored} had no match through +20 m²."
+        line = f"For the {NAMES[v.h]} schedule, {v.matched} of {v.n} cases reached the target. The search found no match for the other {v.censored} with up to 20 m² of extra area."
         if v.matched:
-            line += f" In matched cases the rank correlation was {rho}, the median signed difference was {v.median_signed:+.2f} m² and the mean absolute error was {v.mae:.2f} m²."
+            line += (
+                f" Among matches, the rank correlation was {rho}. The median difference between the tested increment and the curve estimate "
+                f"(increment minus estimate) was {v.median_signed:+.2f} m². The mean absolute difference was {v.mae:.2f} m² "
+                f"and the median absolute difference was {v.median_abs:.2f} m². Only {int(v.within_2m2)} of the {v.matched} matched estimates differed by 2 m² or less."
+            )
         sentences += [line, ""]
     sentences += [
         "The check compares a population index with a new search on resized geometry. Even a high rank correlation would not establish equality in square meters. Failed searches remain censored. See `e2.csv` and `e2_pairs.csv`.",
@@ -615,7 +723,7 @@ def interpretation():
     d = 100 * (q.with_repair - q.lower)
     assert len(q) == 12 and (d >= -1e-9).all()
     sentences += [
-        f"Of {len(r)} excluded plans, {r.width.lt(0.90).sum()} had the entrance widened and {int(r.recovered.sum())} passed the new screen. Across the twelve schedule and strategy combinations, this changed the all-fail bound by {d.min():.2f} to {d.max():.2f} percentage points. Genuine restrictions and geometric coding effects remain indistinguishable in many plans. See `repair.csv` and `i2.csv`.",
+        f"Of {len(r)} excluded plans, {r.width.lt(0.90).sum()} had the entrance widened and {int(r.recovered.sum())} passed the new screen. Across the twelve schedule and strategy combinations, retaining the newly evaluable plans raised the adequate share by {d.min():.2f} to {d.max():.2f} percentage points relative to counting all exclusions as failures. Genuine restrictions and geometric coding effects remain indistinguishable in many plans. See `repair.csv` and `i2.csv`.",
         "",
         "### M2 · Quality weights",
         "",
@@ -628,12 +736,18 @@ def interpretation():
     reuse = read("display/hk_kit_reuse")
     assert len(reuse) == 16
     sentences += ["", "### Exploratory check of reused kit geometries", "",
-        "The reduced grid excludes all 30 kit selection and 15 generated transfer units. Each size has equal weight. Both series compare each kit with the matched extra-search catalogue. The remaining units reuse template families. See `display/hk_kit_reuse.csv`.", ""]
+        "The reduced grid excludes the 30 units used to select kits and the 15 generated transfer units. Each size receives equal weight. Both series compare each kit with the catalogue given the same additional search budget. Positive differences favor the kit. The remaining units reuse template families. See `display/hk_kit_reuse.csv`.", "",
+        "Schedule | Area (m²) | Full n | Reduced n | Score difference, full | Reduced | Adequate share difference (pp), full | Reduced",
+        "---|---:|---:|---:|---:|---:|---:|---:",
+    ]
     for h, items in reuse.groupby("h"):
         for band, frame in items.groupby("band", sort=False):
             full, reduced = [frame[frame["sample"].eq(kind)].iloc[0] for kind in ("full", "omit_45")]
-            sentences.append(f"{NAMES[h]}, {band} m² ({full.n} then {reduced.n} units). Kit minus catalogue mean score difference {full.delta_q:+.5f} then {reduced.delta_q:+.5f}. Adequate share difference {100*full.delta_share:+.2f} then {100*reduced.delta_share:+.2f} percentage points.")
-            sentences.append("")
+            sentences.append(
+                f"{NAMES[h]} | {band.replace('-', '–')} | {full.n} | {reduced.n} | "
+                f"{full.delta_q:+.5f} | {reduced.delta_q:+.5f} | {100*full.delta_share:+.2f} | {100*reduced.delta_share:+.2f}"
+            )
+    sentences += ["", "Adequate share differences are expressed in percentage points (pp). The larger couple kit has a lower mean score but a higher adequate share over the full 8–20 m² range under both selections."]
     return "\n".join(sentences).strip() + "\n"
 
 
