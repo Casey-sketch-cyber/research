@@ -340,6 +340,14 @@ class Index:
             "changed base total change S0_base S0_rate S0_change S1_base S1_rate S1_change S2_base S2_rate S2_change",
         )
 
+        p(
+            "C2",
+            "storage_diagnostics",
+            "scenario",
+            "first_attempts",
+            "original_requirement corrected_requirement min_difference max_difference compatible",
+            prefix="H4 initial numerical agreement",
+        )
         initial = read("storage_correction")
         for label, z in initial.groupby("scenario"):
             count = z.initial_disposition.eq("score_mismatch").sum()

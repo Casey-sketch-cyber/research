@@ -53,7 +53,7 @@ INPUTS = """
 SCALARS = """bands overlap selection exclusion older crossings agreement effects curves bootstrap
     burden weights mutations crossings_precision m2 m2_agreement m2_ranges bedroom_cohort
     bedroom_convergence generated_grids grid_overlap""".split()
-TIMED = "h2_quality h2_seed h2_agreement h2 c2 e2_pairs e2 i2".split()
+TIMED = "h2_quality h2_seed h2_agreement h2 c2 e2_pairs e2 i2 storage_diagnostics".split()
 CODE = """06_revision 12_make_figures 17_r1_stats 17_r1_trials 17_r1_mutate 18_r1_hk 18_r1_weights
     18_r1_inputs 18_r1_inference 18_r1_precision 19_r1_summaries 19_r1_criterion 19_r1_supplement 19_r1_tables
     19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_geometry 20_r1_reference 20_r1_support 21_r1_timed r1_production r1_release_run""".split()

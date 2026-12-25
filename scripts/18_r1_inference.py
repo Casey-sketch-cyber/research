@@ -1,13 +1,16 @@
 """Summarize recomputed paired trials without modifying the production corpus."""
 
 from pathlib import Path
+from itertools import product
 import json
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 from tqdm import tqdm
 from fea.io import prepare_cli, start_run
-from r1_production import seed, new, trial, schedule, verify_storage_scale
+from fea.households import demanded_hours
+from fea.furniture.library import library
+from r1_production import seed, new, old, trial, schedule, verify_storage_scale
 
 out = Path("results/r1")
 contrasts = {"form": ("S1", "S0"), "time": ("S2", "S1"), "total": ("S2", "S0")}
@@ -403,11 +406,58 @@ def check_storage_audit(t, ledger):
     assert delta[error].gt(1e-6).all()
 
 
+def storage_discrepancies(ledger):
+    """Check signed discrepancies against attainable storage credits in both snapshots."""
+    rows = []
+    for label, cases in ledger.groupby("scenario"):
+        failed = cases[cases.initial_disposition.eq("score_mismatch")]
+        gap = (failed.initial_model_score - failed.initial_validator_score).to_numpy()
+        for cfg in [old, new]:
+            household = schedule(cfg, "H4_parent_child", label)
+            [(day, slot, demand)] = [
+                (v, s, d)
+                for v in household.variants
+                for s in household.slots
+                for d in v.demand[s.name]
+                if d.need == "storage"
+            ]
+            weight = day.frequency * slot.hours * demand.weight / demanded_hours(household, day.name)
+            exact = demand.units
+            coarse = round(exact * 10) / 10
+            assert round(exact * 20) == exact * 20
+            options = [
+                [i * item.storage_units for i in range(item.max_instances + 1)]
+                for item in library(cfg["furniture"]).values()
+                if item.storage_units
+            ]
+            supply = np.array(sorted({sum(items) for items in product(*options)}))
+            possible = weight * (np.minimum(1, supply / coarse) - np.minimum(1, supply / exact))
+            compatible = np.isclose(gap[:, None], possible, rtol=0, atol=1e-12).any(axis=1)
+            if not compatible.all():
+                raise ValueError(f"Unexplained storage score difference in {label}")
+        rows.append(
+            dict(
+                scenario=label,
+                first_attempts=len(cases),
+                score_mismatch=len(gap),
+                other_superseded=len(cases) - len(gap),
+                original_requirement=coarse,
+                corrected_requirement=exact,
+                min_difference=gap.min() if len(gap) else np.nan,
+                max_difference=gap.max() if len(gap) else np.nan,
+                compatible=compatible.sum(),
+            )
+        )
+    return rows
+
+
 def infer(t):
     """Repeat all summaries from released scalar trial records."""
     assert t.validated.all() and not t.duplicated(["id", "stage", "strategy", "extra"]).any()
     assert t.id.nunique() == 7440 and t.allocation_hash.nunique() == 1
-    check_storage_audit(t, pd.read_csv(out / "storage_correction.csv"))
+    ledger = pd.read_csv(out / "storage_correction.csv")
+    check_storage_audit(t, ledger)
+    save("storage_diagnostics", storage_discrepancies(ledger))
     check_scalar_trials(
         t, pd.read_csv(out / "allocation.csv", float_precision="round_trip", low_memory=False)
     )

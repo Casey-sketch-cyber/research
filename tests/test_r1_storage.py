@@ -97,3 +97,21 @@ def test_audit_includes_both_superseded_conditions_and_excludes_spurious_scores(
     ledger.loc[0, columns] = [0.2, 0.2]
     with pytest.raises(AssertionError):
         check(repeats, ledger)
+
+def test_storage_mismatch_direction_and_magnitude_follow_the_fractional_requirement():
+    diagnose = import_module("18_r1_inference").storage_discrepancies
+    ledger = pd.DataFrame(
+        dict(
+            scenario=["storage0.5", "storage1.5", "storage1.5"],
+            initial_disposition=["score_mismatch", "score_mismatch", "superseded_complete"],
+            initial_model_score=[(0.5 / 0.8) / 14, (1.0 / 2.2) / 14, None],
+            initial_validator_score=[(0.5 / 0.75) / 14, (1.0 / 2.25) / 14, None],
+        )
+    )
+    small, large = diagnose(ledger)
+    assert small["min_difference"] < 0 < large["max_difference"]
+    assert small["compatible"] == large["compatible"] == 1
+    assert large["first_attempts"] == 2 and large["other_superseded"] == 1
+    ledger.loc[1, "initial_model_score"] = 0.7
+    with pytest.raises(ValueError, match="Unexplained"):
+        diagnose(ledger)
