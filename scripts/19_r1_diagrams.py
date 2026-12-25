@@ -250,7 +250,7 @@ def overview(sets, scores, ex, curve):
     p.heading(11, "A", "Dwelling, household and furniture", 205)
     p.plan(29, 49, 49, sets[30])
     p.plan(81, 49, 49, sets[18])
-    p.txt(111, 33, "2,619 dwellings", 9.25, True)
+    p.txt(111, 33, "2,619 plans", 9.25, True)
     p.txt(111, 49, "2,109 observed plans")
     p.txt(111, 64, "510 generated shells")
     p.line([(214, 24), (214, 73)])
@@ -285,10 +285,10 @@ def overview(sets, scores, ex, curve):
             123,
             135,
             "Separate validator code",
-            "Bodies, clearances and\n0.60 m access routes",
+            "Bodies, clearances and\npaths on the grid",
             TINT,
         ),
-        (276, 94, "31,428 layouts", "2,619 dwellings\n× 4 schedules × 3", LIGHT),
+        (276, 94, "31,428 layouts", "2,619 plans\n× 4 schedules × 3", LIGHT),
     ]:
         p.rect(x, 389, w, 52, fill)
         p.txt(x + w / 2, 401, title, 9.0, True, ha="center")
@@ -394,8 +394,8 @@ def workflow():
         2,
         "Screen empty plans",
         [
-            "Rasterize at 0.10 m and test",
-            "0.60 m access to fixed services",
+            "Use a 0.60 m disc on a 0.10 m grid.",
+            "Test access to fixed services",
             "and usable space. Exclude 123.",
         ],
     )
@@ -425,7 +425,7 @@ def workflow():
         ]
     ):
         p.txt(204, 123 + i * 11.5, t, 8.5)
-    connector(25, 178, 208, "2,619 walkable plans")
+    connector(25, 178, 208, "2,619 plans pass the screen")
     connector(213, 178, 208, "Demands, items and states")
     block(
         5,
@@ -459,7 +459,7 @@ def workflow():
         6,
         "Check reachability",
         [
-            "Test occupied plans for a continuous route.",
+            "Test routes on the grid with furniture in place.",
             "Retain the best feasible solution found within",
             "the time and cut limits.",
         ],
@@ -501,7 +501,7 @@ def workflow():
             "Invert the static reference curve and fit Firth logistic curves for adequacy."
         ],
     )
-    connector(25, 560, 579, "Dwellings, contrasts and supported crossings")
+    connector(25, 560, 579, "Plans, contrasts and supported crossings")
     p.rect(5, 579, 364, 30, DEEP)
     p.txt(15, 594, "9", 10, True, "white")
     p.txt(

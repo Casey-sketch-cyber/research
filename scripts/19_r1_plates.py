@@ -64,7 +64,7 @@ def homes(out):
     fig = plt.figure(figsize=(7, 5.9))
     ax = fig.add_axes([0.098, 0.58, 0.875, 0.362])
     d.label(fig, 0.015, 0.969, "A", 10, True, color=BLUE)
-    d.label(fig, 0.055, 0.969, "Dwellings by net internal area", 10)
+    d.label(fig, 0.055, 0.969, "Plans by net internal area", 10)
     cuts = np.arange(8, 52, 2)
     names = {"D1": "Swiss Dwellings", "D2": "ResPlan", "D3": "Generated shells"}
     dat = []
@@ -94,7 +94,7 @@ def homes(out):
         xlim=(7.7, 50.5),
         ylim=(0, None),
         xlabel="Net internal area (m²)",
-        ylabel="Dwellings per 2 m² bin",
+        ylabel="Plans per 2 m² bin",
     )
     ax.grid(axis="y", color=GRID, lw=0.65)
     ax.legend(
