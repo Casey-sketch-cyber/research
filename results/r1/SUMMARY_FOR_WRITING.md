@@ -1388,7 +1388,7 @@ real_plans H4_parent_child | share_fully_functional_S0=0.610241821, n_fci_improv
 
 ## RQ2 · Reference shape and bin width
 
-Widths are in m². In the resampling rows n counts successful draws. Refitting the curve can change which cases are identified.
+Widths are in m². The two isotonic fits take the first crossing for a capacity tie within 1e−12. See curves_initial.csv for the earlier calculation. In the resampling rows n counts successful draws. Refitting the curve can change which cases are identified.
 
 Quantity | Value with interval where available | n | Source file | Analysis ID
 ---|---|---:|---|---
@@ -1429,7 +1429,7 @@ H3 max 2 | identified=448, share=0.212422949, conditional=6.21075903, median_low
 H3 max 3 | identified=448, share=0.212422949, conditional=6.429, median_lower=0, mean_lower=1.8438031 | 2109 | `results/r1/curves.csv` | D
 H3 max 4 | identified=394, share=0.186818397, conditional=8, median_lower=0, mean_lower=1.85742057 | 2109 | `results/r1/curves.csv` | D
 H3 pava 1 | identified=448, share=0.212422949, conditional=5.11140339, median_lower=0, mean_lower=1.45373409 | 2109 | `results/r1/curves.csv` | D
-H3 pava 2 | identified=448, share=0.212422949, conditional=6.48118888, median_lower=0, mean_lower=1.53239087 | 2109 | `results/r1/curves.csv` | D
+H3 pava 2 | identified=448, share=0.212422949, conditional=6.28653135, median_lower=0, mean_lower=1.59972136 | 2109 | `results/r1/curves.csv` | D
 H3 pava 3 | identified=448, share=0.212422949, conditional=6.39264199, median_lower=0, mean_lower=1.78424864 | 2109 | `results/r1/curves.csv` | D
 H3 pava 4 | identified=394, share=0.186818397, conditional=8, median_lower=0, mean_lower=1.85742057 | 2109 | `results/r1/curves.csv` | D
 H3 smooth 1 | identified=447, share=0.211948791, conditional=5.33421018, median_lower=0, mean_lower=1.5717964 | 2109 | `results/r1/curves.csv` | D
@@ -1444,11 +1444,11 @@ H4 max 1 | identified=728, share=0.345187293, conditional=6, median_lower=0, mea
 H4 max 2 | identified=721, share=0.341868184, conditional=5, median_lower=0, mean_lower=2.4536582 | 2109 | `results/r1/curves.csv` | D
 H4 max 3 | identified=728, share=0.345187293, conditional=6, median_lower=0, mean_lower=2.37851281 | 2109 | `results/r1/curves.csv` | D
 H4 max 4 | identified=673, share=0.319108582, conditional=8, median_lower=0, mean_lower=2.87295717 | 2109 | `results/r1/curves.csv` | D
-H4 pava 1 | identified=728, share=0.345187293, conditional=6, median_lower=0, mean_lower=2.33552331 | 2109 | `results/r1/curves.csv` | D
+H4 pava 1 | identified=728, share=0.345187293, conditional=6, median_lower=0, mean_lower=2.39099984 | 2109 | `results/r1/curves.csv` | D
 H4 pava 2 | identified=721, share=0.341868184, conditional=5, median_lower=0, mean_lower=2.41256053 | 2109 | `results/r1/curves.csv` | D
 H4 pava 3 | identified=728, share=0.345187293, conditional=6, median_lower=0, mean_lower=2.37851281 | 2109 | `results/r1/curves.csv` | D
 H4 pava 4 | identified=673, share=0.319108582, conditional=8, median_lower=0, mean_lower=2.87295717 | 2109 | `results/r1/curves.csv` | D
-H4 smooth 1 | identified=724, share=0.343290659, conditional=6, median_lower=0, mean_lower=2.57822365 | 2109 | `results/r1/curves.csv` | D
+H4 smooth 1 | identified=721, share=0.341868184, conditional=6, median_lower=0, mean_lower=2.57822365 | 2109 | `results/r1/curves.csv` | D
 H4 smooth 2 | identified=711, share=0.3371266, conditional=6.57142857, median_lower=0, mean_lower=2.71033259 | 2109 | `results/r1/curves.csv` | D
 H4 smooth 3 | identified=714, share=0.338549075, conditional=7.5, median_lower=0, mean_lower=2.95190601 | 2109 | `results/r1/curves.csv` | D
 H4 smooth 4 | identified=652, share=0.309151257, conditional=9.10185185, median_lower=0, mean_lower=3.76909646 | 2109 | `results/r1/curves.csv` | D

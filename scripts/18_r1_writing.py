@@ -405,7 +405,7 @@ class Index:
         )
         self.section(
             "RQ2 · Reference shape and bin width",
-            "Widths are in m². In the resampling rows n counts successful draws. Refitting the curve can change which cases are identified.",
+            "Widths are in m². The two isotonic fits take the first crossing for a capacity tie within 1e−12. See curves_initial.csv for the earlier calculation. In the resampling rows n counts successful draws. Refitting the curve can change which cases are identified.",
         )
         p(
             "D",
