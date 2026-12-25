@@ -10,11 +10,14 @@ This repository compares furniture strategies for four stipulated household sche
 | Identify the inputs to the numerical tables and plots | [Data dictionary](docs/r1_dataset/DATA_DICTIONARY.md) and [offline replay](docs/r1_dataset/README.md) |
 | Inspect the sample and input matches | [Reconstruction audit](reports/R1_REBUILD.md), [site sampling](results/r1/display/site_cap.csv) and [replication allocation](results/r1/display/sample_allocation.csv) |
 | Check the definitions and statistical decisions | [Analysis plan](reports/R1_ANALYSIS_PLAN.md) and [design amendments](reports/R1_DEVIATIONS.md) |
+| Follow the revision results and limits | [Trial accounting](reports/R1_ANALYSIS_REPORT.md), [interpretation](reports/R1_INTERPRETATION.md) and [numerical index](results/r1/SUMMARY_FOR_WRITING.md) |
 | Inspect results and figure inputs | [Numerical results](results/r1/) and [display tables](results/r1/display/) |
-| Inspect the paper sources | [Article](paper/plos_one/manuscript.md) and [methods supplement](paper/plos_one/S1_Text.md) |
+| Inspect the paper sources | [Article](paper/plos_one/manuscript.md), [methods supplement](paper/plos_one/S1_Text.md), [supporting legends](paper/plos_one/supplementary_legends.md) and [claims and evidence](paper/plos_one/claims_map.md) |
 | Check rights and attribution | [Source terms](docs/r1_dataset/DATA_TERMS.md) and [software license](LICENSE) |
 
-The current numerical records use the F1 comparisons and the P1 reference curves with explicit identification limits. The revised crossing analysis uses Firth fits. The historical 5 s and 15 s checks do not establish precision at the production search limits. Earlier exports under `paper/` and `results/figures/` retain their original numbering and settings.
+The current numerical records use the F1 comparisons and the P1 reference curves with explicit identification limits. The revised crossing analysis uses Firth fits. The revision repeats the timed searches on 240 dwellings and examines schedule changes, same-plan scaling and screening. The 5 s and 15 s trials are earlier exploratory checks.
+
+The archived files under `paper/plos_one/submission/`, the earlier writing notes and `scripts/16_build_plos.py` refer to the previous six-figure article. For the revised seven-figure study, use the source links and the revision replay above. The archive preserves the earlier version for comparison.
 
 ## Original project records
 

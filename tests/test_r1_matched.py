@@ -127,9 +127,33 @@ def test_published_comparisons_and_signs():
     assert static.groupby("mult").incumbent_at_time_limit.sum().to_dict() == {1: 121, 2: 53, 4: 23}
     grouped = status.groupby(["pop", "h", "run", "mult", "seed", "stage", "strategy"]).n.sum()
     assert set(grouped.unique()) == {40, 200}
-    if (ROOT / "pool_trials.csv.gz").is_file():
-        assert (len(typed), len(status)) == (336, 504)
-        assert len(v[(v.run == "limited") & (v["pop"] == "observed")]) == 12
+    assert (len(typed), len(status)) == (336, 504)
+    assert len(v[(v.run == "limited") & (v["pop"] == "observed")]) == 12
+
+
+def test_limited_run_is_separate_and_retains_rare_gains():
+    extra = pd.read_csv(ROOT / "pool_trials.csv.gz")
+    main = pd.read_csv(ROOT / "trials2.csv.gz", low_memory=False)
+    h = main[main.kind.eq("H")]
+    pool.validate(extra, h[h.seed.eq(pool.seed) & h.mult.eq(1)])
+    assert len(h) == 21600 and h.id.nunique() == 4800
+    assert extra.id.nunique() == 960 and extra.final.sum() == 2880
+    table = pd.read_csv(ROOT / "display/matched_scores.csv")
+    time = table[
+        table.final & table["pop"].eq("generated") & table.h.isin(["H1", "H2"])
+        & table.metric.eq("time")
+    ]
+    assert len(time) == 14 and time.n.eq(40).all()
+    assert time[time.run.ne("limited")].positive.eq(0).all()
+    assert time[time.run.eq("limited")].set_index("h").positive.to_dict() == {"H1": 1, "H2": 0}
+    total = table[
+        table.final & table["pop"].eq("observed") & table.h.eq("H3")
+        & table.seed.eq(pool.seed) & table.mult.eq(1) & table.metric.eq("total")
+    ].set_index("run")
+    assert total.n.eq(200).all()
+    assert total.standardized.round(5).to_dict() == {
+        "archived": 0.01915, "repeat": 0.18627, "limited": 0.02189
+    }
 
 
 def test_main_table_reports_joint_intervals_and_unchanged_gate(tmp_path):

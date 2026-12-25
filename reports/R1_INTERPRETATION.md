@@ -24,6 +24,7 @@ The table follows the same 200 observed plans under the couple schedule with the
 Run | S0 | S1 | S2 | Total | Form | Time
 ---|---:|---:|---:|---:|---:|---:
 Archived 1× | 0.96909 | 0.97979 | 0.98824 | 0.01915 | 0.01070 | 0.00845
+Limited 1× | 0.96296 | 0.97508 | 0.98485 | 0.02189 | 0.01212 | 0.00977
 Repeat 1× | 0.77586 | 0.94929 | 0.96213 | 0.18627 | 0.17343 | 0.01284
 Repeat 2× | 0.90772 | 0.96201 | 0.97309 | 0.06537 | 0.05429 | 0.01108
 Repeat 4× | 0.94076 | 0.96891 | 0.97831 | 0.03755 | 0.02816 | 0.00939
@@ -37,11 +38,49 @@ Static searches for the couple schedule, counted without weights across the same
 Run | At clock limit, any status | Retained incumbent | Of these, at clock limit | Earlier 30th round | Other
 ---|---:|---:|---:|---:|---:
 Archived 1× | 76 | 34 | 33 | 1 | 0
+Limited 1× | 89 | 34 | 32 | 2 | 0
 Repeat 1× | 164 | 121 | 121 | 0 | 0
 Repeat 2× | 127 | 56 | 53 | 3 | 0
 Repeat 4× | 92 | 33 | 23 | 10 | 0
 
 Elapsed time within 0.1 s of the cap or above counts as reaching the clock limit. When the same run also reached the 30th round it is counted in the clock column only. See the diagnostic tables for each size class, including earlier search stages.
+
+## Exploratory comparison at equal nominal time limits
+
+Archived refers to the original production scores. Repeat refers to the H2 experiment with up to 16 small or 64 large concurrent jobs. Limited uses the same revision host and reduces the pool sizes to 3 and 14, the production settings. All three columns use the project seed and the 1× cap, matched within each sample and standardized by source and area. The last column compares the two runs on the revision host.
+
+Sample | Schedule | Contrast | Archived | Repeat | Limited | Limited minus repeat
+---|---|---|---:|---:|---:|---:
+observed | commuter | total | 0.00545 | 0.01261 | 0.00605 | -0.00656
+observed | commuter | form | 0.00533 | 0.01175 | 0.00486 | -0.00689
+observed | commuter | time | 0.00011 | 0.00086 | 0.00119 | +0.00034
+observed | remote worker | total | 0.00774 | 0.02108 | 0.01351 | -0.00758
+observed | remote worker | form | 0.00774 | 0.02056 | 0.01351 | -0.00706
+observed | remote worker | time | 0.00000 | 0.00052 | 0.00000 | -0.00052
+observed | couple | total | 0.01915 | 0.18627 | 0.02189 | -0.16438
+observed | couple | form | 0.01070 | 0.17343 | 0.01212 | -0.16131
+observed | couple | time | 0.00845 | 0.01284 | 0.00977 | -0.00307
+observed | parent and child | total | 0.02804 | 0.03042 | 0.02862 | -0.00180
+observed | parent and child | form | 0.02551 | 0.02793 | 0.02599 | -0.00194
+observed | parent and child | time | 0.00253 | 0.00249 | 0.00263 | +0.00014
+generated | commuter | total | 0.00840 | 0.01712 | 0.01590 | -0.00121
+generated | commuter | form | 0.00840 | 0.01712 | 0.01528 | -0.00184
+generated | commuter | time | 0.00000 | 0.00000 | 0.00062 | +0.00062
+generated | remote worker | total | 0.02670 | 0.05701 | 0.04434 | -0.01267
+generated | remote worker | form | 0.02670 | 0.05701 | 0.04434 | -0.01267
+generated | remote worker | time | 0.00000 | 0.00000 | 0.00000 | +0.00000
+generated | couple | total | 0.09528 | 0.23458 | 0.14160 | -0.09299
+generated | couple | form | 0.07266 | 0.18697 | 0.10323 | -0.08375
+generated | couple | time | 0.02263 | 0.04761 | 0.03837 | -0.00924
+generated | parent and child | total | 0.05819 | 0.08571 | 0.07738 | -0.00833
+generated | parent and child | form | 0.04979 | 0.07255 | 0.07269 | +0.00014
+generated | parent and child | time | 0.00840 | 0.01317 | 0.00469 | -0.00847
+
+In the observed couple subset, moving to smaller pools changed S0 by +0.18710, S1 by +0.02579 and S2 by +0.02272. The total changed by -0.16438 and the time contrast by -0.00307.
+
+In the additional run, 1 of 40 sampled shells had a positive time contrast for the commuter and 0 of 40 for the remote worker. The scheduled zero shifts therefore give little information about these two full-sample effects.
+
+The additional run was specified after examining the scheduled H2 results. One repeat at each pool size cannot isolate the effect of contention from other changes in host load or scheduling. No archived estimate, seed distribution, time comparison or decision was replaced. The raw additional records are in `pool_trials.csv.gz`.
 
 ## C2 · Schedule changes
 

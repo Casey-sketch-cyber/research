@@ -135,7 +135,8 @@ def source_guide(guide: bytes, source_commit: str | None) -> bytes:
 
 def release(out: Path, interim: bool = False, source_commit: str | None = None) -> None:
     guide = source_guide(Path("docs/r1_dataset/README.md").read_bytes(), source_commit)
-    has_pool = not interim and (R / "r1/pool_trials.csv.gz").is_file()
+    if not interim and not (R / "r1/pool_trials.csv.gz").is_file():
+        raise FileNotFoundError("The complete release requires the 960 supplementary trials")
     if out.exists():
         raise FileExistsError(out)
     out.parent.mkdir(exist_ok=True, parents=True)
@@ -176,6 +177,7 @@ def release(out: Path, interim: bool = False, source_commit: str | None = None) 
     if not interim:
         for filename in (
             "trials2.csv.gz",
+            "pool_trials.csv.gz",
             "matched_archive.csv.gz",
             "storage_correction.csv",
             "conversion_platforms.csv",
@@ -185,8 +187,6 @@ def release(out: Path, interim: bool = False, source_commit: str | None = None) 
             "group_links.csv",
         ):
             add(R / "r1" / filename, "input")
-        if has_pool:
-            add(R / "r1/pool_trials.csv.gz", "input")
         for name in TIMED:
             add(R / "r1" / (name + ".csv"), "recompute")
     add("reproduce.py", "readme", Path("scripts/20_r1_replay.py").read_bytes())
@@ -213,7 +213,7 @@ def release(out: Path, interim: bool = False, source_commit: str | None = None) 
         embedded_panels=20,
         panels_for=["Fig 3", "S2 Fig"],
         trial_jobs=0 if interim else 7440,
-        supplemental_jobs=960 if has_pool else 0,
+        supplemental_jobs=0 if interim else 960,
     )
     add("release.json", "readme", (json.dumps(record, indent=2) + "\n").encode())
     stream = io.StringIO()

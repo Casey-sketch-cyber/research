@@ -726,9 +726,16 @@ def interpretation():
                     delta = one["limited"] - one["repeat"]
                     sentences.append(f"{pop} | {label} | {metric} | {values} | {delta:+.5f}")
         diff = m.loc[("limited", 1)] - m.loc[("repeat", 1)]
+        singles = params[
+            params["pop"].eq("generated") & params.metric.eq("time")
+            & params.h.isin(["H1", "H2"]) & params.run.eq("limited")
+        ].set_index("h")
+        assert len(singles) == 2 and singles.n.eq(40).all()
         sentences += [
             "",
             f"In the observed couple subset, moving to smaller pools changed S0 by {diff.S0:+.5f}, S1 by {diff.S1:+.5f} and S2 by {diff.S2:+.5f}. The total changed by {diff.total:+.5f} and the time contrast by {diff.time:+.5f}.",
+            "",
+            f"In the additional run, {int(singles.at['H1', 'positive'])} of 40 sampled shells had a positive time contrast for the commuter and {int(singles.at['H2', 'positive'])} of 40 for the remote worker. The scheduled zero shifts therefore give little information about these two full-sample effects.",
             "",
             "The additional run was specified after examining the scheduled H2 results. One repeat at each pool size cannot isolate the effect of contention from other changes in host load or scheduling. No archived estimate, seed distribution, time comparison or decision was replaced. The raw additional records are in `pool_trials.csv.gz`.",
         ]

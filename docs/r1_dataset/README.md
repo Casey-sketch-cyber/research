@@ -1,6 +1,6 @@
 # S1 Dataset | Furniture, schedules and dwelling area
 
-The analysis unit is a dwelling crossed with a household schedule and a furniture strategy. The 31,428 accepted records give 10,476 complete within-dwelling comparisons across 2,619 dwellings. A day type or a time slot is part of a layout record.
+The analysis unit is a plan crossed with a household schedule and a furniture strategy. The 31,428 accepted records give 10,476 complete within-dwelling comparisons across 2,619 dwellings. A day type or a time slot is part of a layout record. Five of the 2,109 plans from the source repositories carry provider labels for geometric augmentation. The full run also recomputes a comparison excluding these records from the source-plan sample.
 
 ## Rebuild the quantitative results
 
@@ -16,6 +16,10 @@ python reproduce.py --out reproduced --cores 4
 
 A shorter display-only run with `python reproduce.py --quick --out display` uses the supplied estimates and refits the primary area references. Use the full run for an independent check of the summaries. Use `--no-plots` to omit figure production. A missing font may change text metrics or pixel hashes. Plotting uses Arial, then Liberation Sans or DejaVu Sans.
 
+The full replay also checks nominal furniture and clearance rectangles directly from the 96 sampled assignments. It uses the released per-body overhang measurements for the comparison with the original room polygons. The two input plan collections are required to regenerate those measurements. See the data dictionary for the distinction between repeated slots and distinct item states.
+
+The replay also rebuilds the two groupings of similar ResPlan layouts from the supplied counts and links, then recalculates the intervals. Computing these links anew requires the original ResPlan geometry. The groupings are exploratory checks for repeated geometry, separate from the exclusion of provider-marked variants.
+
 ## What to inspect
 
 - `reproduced/generated` contains one normalized JSON record per distinct generated geometry. The 510 main shells and 390 Hong Kong model units share 330 geometries. The latter add 60 units at 17 and 19 m². The full replay regenerates these units from the configuration and the D1 opening summaries. The separate scenarios do not supply independent samples.
@@ -23,6 +27,7 @@ A shorter display-only run with `python reproduce.py --quick --out display` uses
 - `reproduced/figures` contains Figs 1–7 as RGB TIFF and PDF, along with their chart data and gray proofs. Fig 1 uses the archived coordinates of the 18 m² example.
 - `reproduced/supporting` contains the figure plates for S1–S8 Figs and the supporting chart data. S2 and S4 Figs each have two pages.
 - The archive includes 20 print-size orthographic views for Fig 3 and S2 Fig. The default run restores them, checks the RGB values and assembles both illustrations. Plotting code generates the plans, scores, annotations and page layouts. It does not run Blender. For an independent check starting with the full 2,400 × 1,800 source renders, run `python reproduce.py --out with_views --views /path/to/results/renders3d`. The optional folder contains `stills` and `polish`. The program checks the originals against `VIEW_CHECKSUMS.csv` and generates the print-size views from them.
+- The 7,440 scheduled jobs are distinct from a supplementary set of 960 repeats on the same inputs with fewer simultaneous jobs. `matched_scores.csv` and `matched_status.csv` in the regenerated `display` directory compare the runs with the historical records. These data allow a check of search sensitivity without rerunning the optimizer. See the dictionary for the unit of counting and the two stages.
 - `reproduced/analysis/results/r1` contains the regenerated machine-readable estimates. `reproduction.json` lists checked row counts, runtimes and output digests. Separate logs under `reproduced/analysis/logs` record each step.
 - `DATA_DICTIONARY.md` maps the main inputs and estimates. `FILE_CHECKSUMS.csv` distinguishes inputs, analysis programs, estimates to reproduce and documentation. `DATA_TERMS.md` gives the public data sources and terms.
 
