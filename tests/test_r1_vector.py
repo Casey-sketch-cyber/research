@@ -77,3 +77,26 @@ def test_vector_boundary_storage_and_partitions():
     assert measure(Placement((500, 0, 1250, 500), (), False)) == (0.125, 0)
     assert measure(Placement((500, 0, 1250, 500), (), True)) == (0, 0)
     assert measure(Placement((0, 1000, 200, 2000), (), False)) == (0.2, 0)
+
+
+def test_offline_replay_counts_every_slot(monkeypatch, tmp_path):
+    import shutil
+
+    origin = SOURCE.parents[1] / "results" / "r1"
+    for key in ["sample_placements.json.gz", "vector_zones.csv", "expert_full.csv"]:
+        shutil.copyfile(origin / key, tmp_path / key)
+    mod = api["run"].__globals__
+    monkeypatch.setitem(mod, "R", tmp_path)
+    monkeypatch.setitem(mod, "ZONES", tmp_path / "vector_zones.csv")
+    monkeypatch.setitem(mod, "A", origin.parent / "expA_f1")
+    api["run"](None)
+    table = api["table"]
+    for filename in ("vector_slots.csv", "vector_summary.csv"):
+        assert table(origin / filename) == table(tmp_path / filename)
+    all_rows = table(tmp_path / "vector_slots.csv")
+    assert len({(v["sheet"], v["variant"], v["slot"]) for v in all_rows}) == 720
+    assert sum(int(v["bodies"]) for v in all_rows) == 4152
+    totals = table(tmp_path / "vector_summary.csv")[-1]
+    assert int(totals["states_with_positive_overhang"]) == 5
+    assert 0 < float(totals["max_outside_m2"]) < api["AREA_TOL"]
+    assert int(totals["flagged_slots"]) == 0

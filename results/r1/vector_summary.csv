@@ -1,0 +1,4 @@
+pop,layouts,slots,layout_item_states,states_with_positive_overhang,empty_slots,bodies,body_pairs,strip_body_pairs,body_hits,strip_hits,outside_bodies,partition_hits,flagged_slots,flagged_layouts,max_outside_m2,config_hash
+observed,48,360,274,5,0,2046,4932,11676,0,0,0,0,0,0,1.0408849429692588e-09,a358ba5619fc368359be0e05928c7114df40e06dd29c27a41f8ba1488ae71474
+generated,48,360,280,0,0,2106,5424,13137,0,0,0,0,0,0,0.0,a358ba5619fc368359be0e05928c7114df40e06dd29c27a41f8ba1488ae71474
+all,96,720,554,5,0,4152,10356,24813,0,0,0,0,0,0,1.0408849429692588e-09,a358ba5619fc368359be0e05928c7114df40e06dd29c27a41f8ba1488ae71474

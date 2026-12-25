@@ -51,17 +51,17 @@ INPUTS = """
     r1/bedroom_dimensions.csv r1/night_credit.csv r1/match_corpus.csv r1/match_sample.csv
     r1/match_screen.csv r1/match_production.csv r1/match_hk.csv r1/archive_counts.csv r1/rescreen.csv r1/rescreen_archive.csv r1/archive_geometry.csv r1/raster_checks.csv
     r1/expert_full.csv r1/sample_mutations.csv r1/sample_mutations_summary.csv r1/sample_placements.json.gz
-    r1/production_quality.csv r1/older_detail.csv
+    r1/production_quality.csv r1/older_detail.csv r1/vector_zones.csv
 """.split()
 SCALARS = """bands overlap selection exclusion older crossings agreement effects curves bootstrap
     burden weights mutations crossings_precision m2 m2_agreement m2_ranges bedroom_cohort
-    bedroom_convergence generated_grids grid_overlap""".split()
+    bedroom_convergence generated_grids grid_overlap vector_slots vector_summary""".split()
 TIMED = (
     "h2_quality h2_seed h2_agreement h2 c2 e2_pairs e2 i2 storage_diagnostics".split()
 )
 CODE = """06_revision 12_make_figures 17_r1_stats 17_r1_trials 17_r1_mutate 18_r1_hk 18_r1_weights
     18_r1_inputs 18_r1_inference 18_r1_precision 19_r1_summaries 19_r1_criterion 19_r1_supplement 19_r1_tables
-    19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_geometry 20_r1_reference 20_r1_support 21_r1_timed 23_r1_matched 24_r1_concurrency r1_panels r1_production r1_release_run""".split()
+    19_r1_diagrams 19_r1_display 19_r1_plates 20_r1_geometry 20_r1_reference 20_r1_support 21_r1_timed 23_r1_matched 24_r1_concurrency 25_r1_vector r1_panels r1_production r1_release_run""".split()
 
 
 def select(path, columns):
@@ -156,7 +156,7 @@ def release(out: Path, interim: bool = False, source_commit: str | None = None) 
             add(p, "program")
     for name in CODE:
         add(f"scripts/{name}.py", "program")
-    for name in ["candidates", "metrics_validator"]:
+    for name in ["candidates", "metrics_validator", "r1_vector"]:
         add(f"tests/test_{name}.py", "program")
     for name in INPUTS:
         add(R / name, "input")

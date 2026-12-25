@@ -180,6 +180,15 @@ class Index:
             "total",
             "eligible errors target_flag rejected detected additional",
         )
+        p(
+            "G",
+            "vector_summary",
+            "pop",
+            "layouts",
+            "slots layout_item_states states_with_positive_overhang empty_slots bodies body_pairs "
+            "strip_body_pairs body_hits strip_hits outside_bodies partition_hits "
+            "flagged_slots flagged_layouts max_outside_m2",
+        )
         sample = read("expert_full")
         self.row(
             "Sampled arrangements",

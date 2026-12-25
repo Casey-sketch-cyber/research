@@ -142,9 +142,10 @@ def save(path, rows):
         output.writerows(rows)
 
 
-def summary(records, pop):
+def summary(records, rooms, pop):
     selected = [r for r in records if pop == "all" or r["pop"] == pop]
     cases = {r["sheet"] for r in selected}
+    measurements = [m for m in rooms if m["sheet"] in cases]
     hits = [r for r in selected if r["flagged"]]
     fields = (
         "bodies",
@@ -159,6 +160,8 @@ def summary(records, pop):
         pop=pop,
         layouts=len(cases),
         slots=len(selected),
+        layout_item_states=len(measurements),
+        states_with_positive_overhang=sum(m["outside_m2"] > 0 for m in measurements),
         empty_slots=sum(r["bodies"] == 0 for r in selected),
         **{key: sum(r[key] for r in selected) for key in fields},
         flagged_slots=len(hits),
@@ -267,7 +270,7 @@ def run(geometry: Path | None, verify=False):
                     )
                 )
     assert not saved and len(slots) == 720
-    totals = [summary(slots, pop) for pop in ("observed", "generated", "all")]
+    totals = [summary(slots, rooms, pop) for pop in ("observed", "generated", "all")]
     if not verify:
         if geometry is not None:
             save(ZONES, rooms)

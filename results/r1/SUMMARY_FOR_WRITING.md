@@ -137,6 +137,9 @@ original | eligible=96, errors=0, target_flag=0, rejected=0, detected=0, additio
 outside | eligible=96, errors=0, target_flag=96, rejected=96, detected=96, additional=46 | 96 | `results/r1/sample_mutations_summary.csv` | G
 overlap | eligible=96, errors=0, target_flag=96, rejected=96, detected=96, additional=52 | 96 | `results/r1/sample_mutations_summary.csv` | G
 state | eligible=96, errors=0, target_flag=96, rejected=96, detected=96, additional=81 | 96 | `results/r1/sample_mutations_summary.csv` | G
+observed | slots=360, layout_item_states=274, states_with_positive_overhang=5, empty_slots=0, bodies=2046, body_pairs=4932, strip_body_pairs=11676, body_hits=0, strip_hits=0, outside_bodies=0, partition_hits=0, flagged_slots=0, flagged_layouts=0, max_outside_m2=1.04088494e-09 | 48 | `results/r1/vector_summary.csv` | G
+generated | slots=360, layout_item_states=280, states_with_positive_overhang=0, empty_slots=0, bodies=2106, body_pairs=5424, strip_body_pairs=13137, body_hits=0, strip_hits=0, outside_bodies=0, partition_hits=0, flagged_slots=0, flagged_layouts=0, max_outside_m2=0 | 48 | `results/r1/vector_summary.csv` | G
+all | slots=720, layout_item_states=554, states_with_positive_overhang=5, empty_slots=0, bodies=4152, body_pairs=10356, strip_body_pairs=24813, body_hits=0, strip_hits=0, outside_bodies=0, partition_hits=0, flagged_slots=0, flagged_layouts=0, max_outside_m2=1.04088494e-09 | 96 | `results/r1/vector_summary.csv` | G
 Sampled arrangements | distinct dwellings=91, no human scores | 96 | `results/r1/expert_full.csv` | G
 
 ## Convergence with a bedroom criterion

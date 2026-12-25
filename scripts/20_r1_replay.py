@@ -189,6 +189,7 @@ def run(args):
         script("20_r1_geometry", "--geometry", out / "generated", "--cores", args.cores)
         script("17_r1_stats")
         script("17_r1_mutate")
+        script("25_r1_vector", "--summaries-only")
         script("18_r1_precision", "--cores", args.cores)
         script("18_r1_weights", ".", "--summaries-only")
         if metadata["timed_trials"]:
