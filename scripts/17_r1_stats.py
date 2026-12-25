@@ -28,6 +28,21 @@ def firth(x, y):
     return np.nan, np.nan
 
 
+ISO_TOL = 1e-12
+
+
+def isotonic_inverse(x, v, t):
+    """Read the first crossing, treating rounding in a pooled level as a tie."""
+    j = np.minimum(np.searchsorted(v, t - ISO_TOL), len(v) - 1)
+    out = x[j].astype(float, copy=True)
+    # Below support, at a plateau or above support the clamped result is a knot.
+    interior = (j > 0) & (v[j] > t + ISO_TOL)
+    k = j[interior]
+    portion = (t[interior] - v[k - 1]) / (v[k] - v[k - 1])
+    out[interior] = x[k - 1] + portion * (x[k] - x[k - 1])
+    return out
+
+
 def curve(a, w=2, method="max"):
     """Compute identified positive gains and support-clipped lower bounds."""
     area, y, z = a.T
@@ -50,6 +65,11 @@ def curve(a, w=2, method="max"):
         v = isotonic_regression(m, weights=n).x
         if method == "smooth":
             v = np.convolve(np.pad(v, 1, mode="edge"), np.ones(3) / 3, "valid")
+        lo = isotonic_inverse(x, v, y)
+        hi = isotonic_inverse(x, v, z)
+        g = np.maximum(0, hi - lo)
+        supported = (z > y) & (y > v[0] + ISO_TOL) & (z <= v[-1] + ISO_TOL)
+        return g[supported], g
 
     def inv(t):
         j = np.searchsorted(v, t).clip(1, len(v) - 1)
