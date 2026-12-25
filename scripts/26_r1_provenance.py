@@ -74,6 +74,12 @@ def source_groups(roster: pd.DataFrame, marked: set[str], full: pd.DataFrame):
     ]:
         rows.append(dict(stage=label, n=len(members), augmented=len(members & marked)))
     assert [r["augmented"] for r in rows] == [683, 7, 2, 5, 0, 0]
+    d2 = full[full.source == "D2"]
+    for cell, subset in d2.groupby("cell"):
+        keys = set(subset.unit_key)
+        rows.append(
+            dict(stage="retained_" + cell, n=len(keys), augmented=len(keys & marked))
+        )
     return pd.DataFrame(rows).assign(unmarked=lambda f: f.n - f.augmented)
 
 
@@ -198,6 +204,15 @@ def run(split: Path | None):
             tables[target].append(result.assign(cohort=pop))
     totals = {k: pd.concat(v, ignore_index=True) for k, v in tables.items()}
     totals["d2_counts"] = coverage
+    changes = totals["d2_contrasts"].set_index(["cohort", "h", "contrast"])
+    a, b = changes.loc["original"], changes.loc["omit_augmented"]
+    assert a.index.equals(b.index)
+    print("Largest absolute difference in means", abs(a["mean"] - b["mean"]).max())
+    print(
+        "Decisions changed",
+        (a.interpret != b.interpret).sum(),
+        (a.cluster_gate != b.cluster_gate).sum(),
+    )
     if split:
         pd.DataFrame({"unit_key": sorted(marked)}).assign(
             split_sha256=SPLIT, config_hash=digest

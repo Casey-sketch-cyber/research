@@ -146,6 +146,28 @@ class Index:
             "full",
             "h2 c2 population_weight",
         )
+        if not self.untimed:
+            self.section(
+                "ResPlan augmentation labels",
+                "Omit every provider-marked geometric variant as a secondary check. "
+                "Membership counts are D2 only. Contrasts and area summaries use both observed sources. "
+                "The window criterion uses D2. Unmarked records need not be unique homes.",
+            )
+            p("I", "d2_counts", "stage", "n", "augmented unmarked")
+            p(
+                "I/H2", "d2_contrasts", "cohort h contrast", "n",
+                "sampled mean lo hi shift shift_lo shift_hi interpret cluster_seed_lo "
+                "cluster_seed_hi cluster_gate cluster_seed_holm",
+            )
+            p(
+                "I/D", "d2_area", "cohort h", "n",
+                "static_full static_adequate identified median median_lower median_upper "
+                "mean_lower a_S0 a_S1 a_S2 supported_S0 supported_S1 supported_S2",
+            )
+            p(
+                "I/L", "d2_criterion", "cohort adjusted outcome", "compared",
+                "eligible n_ge2 n_lt2 ge2 lt2 difference lo hi draws",
+            )
         self.section(
             "Screening sensitivity",
             "All-fail shares use all selected observed plans. The repair scenario also counts each remaining screen failure as inadequate.",
