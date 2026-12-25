@@ -33,13 +33,17 @@ def subset(jobs: list[dict]) -> list[dict]:
     return selected
 
 
+def allocation_matches(data: bytes) -> bool:
+    """Allow the original CRLF file and its byte-identical LF rendering."""
+    expected = "88b262c386a8a2cee73732fd2c3b0d619f9ed051476d93f45b2dd742f0b7bb70"
+    return sha256(data.replace(b"\r\n", b"\n")).hexdigest() == expected
+
+
 def prepare(source: Path, out: Path) -> None:
     """Copy only the verified inputs and selected allocation. Never read a cached score."""
     p = source / "jobs.json"
-    assert (
-        sha256(p.read_bytes()).hexdigest()
-        == "1b07e467f33925d9835d1da359f948dc51ed593fdc83c74624518165ff31c0f9"
-    )
+    if not allocation_matches(p.read_bytes()):
+        raise ValueError("Unexpected allocation. Check the original job manifest before dispatch.")
     choices = subset(json.loads(p.read_text(encoding="utf8")))
     out.mkdir(parents=True, exist_ok=False)
     (out / "cache").mkdir()
