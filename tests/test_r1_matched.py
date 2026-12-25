@@ -44,7 +44,8 @@ def test_retained_scores_do_not_imply_search_success():
         dict(
             status=["TIMEOUT_WITH_INCUMBENT", "OPTIMAL", "FEASIBLE", "TIMEOUT_WITH_INCUMBENT"],
             termination=[None, None, "primary_bound_incumbent", None],
-            reach_iterations=[3, 1, 0, 4],
+            reach_iterations=[3, 1, 0, 30],
+            cap=[30, 30, 30, 120],
             objective=[np.nan, 99.0, np.nan, 40.0],
             shared_from_strategy=["S2", None, None, None],
             time_s=[30, 5, 0.9, 30],
@@ -53,6 +54,11 @@ def test_retained_scores_do_not_imply_search_success():
     assert matched.attribution(f) == dict(
         n=4,
         timeout_incumbent=2,
+        at_time_limit=1,
+        at_round_limit=1,
+        incumbent_at_time_limit=1,
+        incumbent_early_round_limit=1,
+        incumbent_other=0,
         primary_exit=1,
         zero_iterations=1,
         with_objective=2,
@@ -103,6 +109,22 @@ def test_published_comparisons_and_signs():
     z = v.pivot(index=["pop", "h", "run", "mult", "seed"], columns="metric", values="standardized")
     assert np.allclose(z["total"], z["time"] + z["form"])
     status = pd.read_csv(ROOT / "display/matched_status.csv")
+    assert (
+        status.timeout_incumbent
+        == status.incumbent_at_time_limit
+        + status.incumbent_early_round_limit
+        + status.incumbent_other
+    ).all()
+    static = status[
+        status.final
+        & status["pop"].eq("observed")
+        & status.h.eq("H3")
+        & status.strategy.eq("S0")
+        & status.run.eq("repeat")
+        & status.seed.eq(pool.seed)
+    ]
+    assert static.groupby("mult").timeout_incumbent.sum().to_dict() == {1: 121, 2: 56, 4: 33}
+    assert static.groupby("mult").incumbent_at_time_limit.sum().to_dict() == {1: 121, 2: 53, 4: 23}
     grouped = status.groupby(["pop", "h", "run", "mult", "seed", "stage", "strategy"]).n.sum()
     assert set(grouped.unique()) == {40, 200}
     if (ROOT / "pool_trials.csv.gz").is_file():

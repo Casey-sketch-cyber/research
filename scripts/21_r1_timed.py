@@ -69,7 +69,9 @@ def change(x):
 def table(folder, tag, names, rows, left):
     assert rows and all(len(row) == len(names) for row in rows)
     align = [":---" if i < left else "---:" for i in range(len(names))]
-    md = "\n".join("| " + " | ".join(map(str, row)) + " |" for row in [names, align, *rows])
+    md = "\n".join(
+        "| " + " | ".join(map(str, row)) + " |" for row in [names, align, *rows]
+    )
     (folder / ("S" + tag + ".md")).write_text(md + "\n", encoding="utf8")
     print(tag, len(rows))
 
@@ -97,6 +99,7 @@ def contrast_tables(out):
         for h, label in HOUSEHOLDS.items():
             for c, which in EFFECTS.items():
                 v = data.loc[(population, h, c)]
+                decimals = 5 if c == "time" and h in ("H1", "H2") else 4
                 assert v.sampled == (200 if population == "observed" else 40)
                 assert v.n == (2109 if population == "observed" else 510)
                 summary.append(
@@ -104,10 +107,10 @@ def contrast_tables(out):
                         group,
                         label,
                         which,
-                        fmt(v["mean"]),
-                        f"[{fmt(v.lo)}, {fmt(v.hi)}]",
-                        ci(v["shift"], v.shift_lo, v.shift_hi),
-                        f"[{fmt(v.cluster_seed_lo)}, {fmt(v.cluster_seed_hi)}]",
+                        fmt(v["mean"], decimals),
+                        f"[{fmt(v.lo,decimals)}, {fmt(v.hi,decimals)}]",
+                        ci(v["shift"], v.shift_lo, v.shift_hi, decimals),
+                        f"[{fmt(v.cluster_seed_lo,decimals)}, {fmt(v.cluster_seed_hi,decimals)}]",
                         "Yes" if v.interpret else "No",
                     ]
                 )
@@ -194,7 +197,9 @@ def contrast_tables(out):
         qual,
         1,
     )
-    z = read("h2_agreement").sort_values(["pop", "h", "strategy"], ascending=[False, True, True])
+    z = read("h2_agreement").sort_values(
+        ["pop", "h", "strategy"], ascending=[False, True, True]
+    )
     assert len(z) == 24 and z.n.sum() == 2880
     agree = [
         [
@@ -402,7 +407,9 @@ def agreement_plot(out):
     assert set(x.h) == {"H3", "H4"} and r.index.is_unique
     assert x.loc[~x.censored, "extra"].between(0.25, 20).all()
     out.mkdir(parents=True, exist_ok=True)
-    x.drop(columns=["config_hash"], errors="ignore").to_csv(out / "S8_points.csv", index=False)
+    x.drop(columns=["config_hash"], errors="ignore").to_csv(
+        out / "S8_points.csv", index=False
+    )
     xmax = max(22, int(np.ceil(x.curve.max())) + 1)
     fig = pl.plt.figure(figsize=(7, 5.12))
     label = pl.d.label

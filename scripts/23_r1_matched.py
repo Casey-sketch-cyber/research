@@ -83,9 +83,18 @@ def attribution(g: pd.DataFrame) -> dict:
     assert g.reach_iterations.notna().all()
     timeout = g.status.eq("TIMEOUT_WITH_INCUMBENT")
     primary = g.termination.eq("primary_bound_incumbent")
+    # Match the original run's 0.1 s tolerance for elapsed-time accounting.
+    # A retained incumbent can also follow the 30th round well before the cap.
+    at_time = g.time_s.ge(g.cap - 0.1)
+    at_iteration = g.reach_iterations.eq(30)
     return dict(
         n=len(g),
         timeout_incumbent=int(timeout.sum()),
+        at_time_limit=int(at_time.sum()),
+        at_round_limit=int(at_iteration.sum()),
+        incumbent_at_time_limit=int((timeout & at_time).sum()),
+        incumbent_early_round_limit=int((timeout & ~at_time & at_iteration).sum()),
+        incumbent_other=int((timeout & ~at_time & ~at_iteration).sum()),
         primary_exit=int(primary.sum()),
         zero_iterations=int(g.reach_iterations.eq(0).sum()),
         with_objective=int(g.objective.notna().sum()),
@@ -144,6 +153,8 @@ def compare(
             pop.nia_m2.round(6), [8, 20, 30, 40, 51], right=False, labels=[8, 20, 30, 40]
         ).astype(str)
     )
+    history = history.copy()
+    history["cap"] = np.where(history.unit_key.map(pop.nia_m2).le(20 + 1e-8), 120, 30)
     full = pop.source.where(pop.source == "D3", "observed").replace({"D3": "generated"})
     assert set(history.unit_key) == set(trials.unit_key) and set(trials.unit_key) <= set(pop.index)
     assert len(history) == 4320 and len(trials) == 21600
