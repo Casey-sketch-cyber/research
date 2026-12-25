@@ -13,6 +13,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import zipfile
 
 import r1_panels
@@ -117,7 +118,22 @@ def external_checksums():
     return stream.getvalue().encode("utf8")
 
 
-def release(out: Path, interim: bool = False) -> None:
+def source_guide(guide: bytes, source_commit: str | None) -> bytes:
+    """Specify the exact analysis version for archives created from a known revision."""
+    if source_commit is None:
+        return guide
+    if not re.fullmatch(r"[0-9a-f]{40}", source_commit):
+        raise ValueError("Supply the full analysis commit identifier")
+    root = b"https://github.com/Casey-sketch-cyber/research"
+    if guide.count(root + b")") != 1:
+        raise ValueError("The replay guide must contain one study repository link")
+    return guide.replace(
+        root + b")", root + b"/tree/" + source_commit.encode("ascii") + b")"
+    )
+
+
+def release(out: Path, interim: bool = False, source_commit: str | None = None) -> None:
+    guide = source_guide(Path("docs/r1_dataset/README.md").read_bytes(), source_commit)
     if out.exists():
         raise FileExistsError(out)
     out.parent.mkdir(exist_ok=True, parents=True)
@@ -166,8 +182,8 @@ def release(out: Path, interim: bool = False) -> None:
         for name in TIMED:
             add(R / "r1" / (name + ".csv"), "recompute")
     add("reproduce.py", "readme", Path("scripts/20_r1_replay.py").read_bytes())
+    add("README.md", "readme", guide)
     for name in [
-        "README.md",
         "DATA_DICTIONARY.md",
         "DATA_TERMS.md",
         "requirements.txt",
@@ -180,6 +196,7 @@ def release(out: Path, interim: bool = False) -> None:
         add(member, "input", payload)
     record = dict(
         format=2,
+        source_commit=source_commit,
         timed_trials=not interim,
         primary_layouts=31428,
         cases=10476,
@@ -231,8 +248,11 @@ if __name__ == "__main__":
         help="Test packaging before the timed records exist",
     )
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument(
+        "--source-commit", help="Full Git commit ID of the input analysis archive"
+    )
     from r1_release_run import options
 
     a = options(p, "20_r1_release")
     if not a.dry_run:
-        release(a.out, a.interim)
+        release(a.out, a.interim, a.source_commit)

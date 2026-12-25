@@ -207,7 +207,7 @@ The display reductions use the per-unit and per-demand results plus the register
 
 ### Self-contained numerical replay
 
-For a replay from the distributed S1 Dataset, extract the complete ZIP once, enter that directory and start with the installation command below. If creating the dataset from this repository, run these first three commands with an empty output location outside the checkout. `BUILD` should be an absolute path to an existing, writable parent folder.
+For a replay from the distributed S1 Dataset, extract the complete ZIP once, enter that directory and start with the installation command below. If creating the dataset from this repository, run these first three commands with an empty output location outside the checkout. `BUILD` should be an absolute path to an existing, writable parent folder. To reproduce the versioned distribution from the exact source revision, append `--source-commit <40-character commit ID>` to the first command. Use the commit recorded in `release.json` or in the comment of `code.zip`. This stamps the source link and release metadata. It does not retrieve a checkout or change any calculation.
 
 ```sh
 python scripts/20_r1_release.py --out "$BUILD/S1_dataset.zip"

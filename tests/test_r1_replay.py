@@ -203,3 +203,15 @@ def test_generated_grids_share_eleven_areas_and_reject_raster_changes():
     masks.loc[masks.index[0], "raster_sha256"] = "different"
     with pytest.raises(AssertionError):
         geometry.check_membership(x, main, hk, masks)
+
+
+def test_guide_links_to_an_exact_release_if_specified():
+    guide = Path("docs/r1_dataset/README.md").read_bytes()
+    assert pack.source_guide(guide, None) == guide
+    commit = "42" * 20
+    stamped = pack.source_guide(guide, commit)
+    assert stamped.count(b"/tree/" + commit.encode() + b")") == 1
+    with pytest.raises(ValueError, match="full analysis"):
+        pack.source_guide(guide, "main")
+    with pytest.raises(ValueError, match="one study repository link"):
+        pack.source_guide(stamped, commit)
